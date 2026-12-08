@@ -1,11 +1,10 @@
-# BULLA
+<p align="center">
+  <img src="docs/header.png" width="100%" alt="bulla: Offline tokenization vault: per-record AES-256-GCM, split key custody, a signed Merkle ledger of every access. 166 tests (3 skipped); 100 / 100 bit flips detected; 0 / 1,097 standard-form values leaked">
+</p>
 
-An offline tokenization vault that seals each sensitive value under its own AES-256-GCM key, logs every access in a signed Merkle ledger, keeps the keys split across custodians, and keeps raw values away from LLMs, RAG indexes and agent tools.
+**An offline tokenization vault: each value sealed under its own AES-256-GCM key, keys split 3-of-5 across custodians, every access in a signed Merkle ledger, and raw values kept away from LLMs, RAG indexes and agent tools.** Last run: 166 tests pass (3 skipped), 100/100 single-bit flips and 100/100 ledger mutations detected, 0 of 1,097 standard-form values leaked.
 
-[![CI](https://github.com/Saivignesh-1177/bulla/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/bulla/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/Saivignesh-1177/bulla)](https://github.com/Saivignesh-1177/bulla/releases)
-[![license](https://img.shields.io/github/license/Saivignesh-1177/bulla)](LICENSE)
-![python](https://img.shields.io/badge/python-3.10%2B-blue)
+[![CI](https://github.com/Saivignesh-1177/bulla/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/bulla/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/Saivignesh-1177/bulla)](https://github.com/Saivignesh-1177/bulla/releases) [![license](https://img.shields.io/github/license/Saivignesh-1177/bulla)](LICENSE)
 
 <img src="docs/architecture.svg" width="100%" alt="Figure: one record through bulla/vault.py, the hufu keyring and the khipu ledger, with measured tamper and leak results">
 
