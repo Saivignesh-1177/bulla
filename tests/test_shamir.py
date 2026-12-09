@@ -4,8 +4,8 @@ import itertools
 import secrets
 import unittest
 
-from bulla import shamir
-from bulla.shamir import _eval, combine, gf_div, gf_mul, split
+from huddlekey import shamir
+from huddlekey.shamir import _eval, combine, gf_div, gf_mul, split
 
 
 class Field(unittest.TestCase):

@@ -1,5 +1,5 @@
 # Local state: keyring, vault and ledger. Never commit these.
-.bulla/
+.huddlekey/
 *.db
 *.db-wal
 *.db-shm

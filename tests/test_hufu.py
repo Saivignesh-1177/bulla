@@ -11,12 +11,12 @@ from pathlib import Path
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from bulla import hufu, shamir
-from bulla.core import Bulla, KeyringRollback
-from bulla.demo import forge_rehash
-from bulla.keyring import Keyring, KeyringError, Sealed, public_key_fp
-from bulla.khipu import HEAD_DOMAIN, Khipu, _canon
-from tests.helpers import TempBulla
+from huddlekey import hufu, shamir
+from huddlekey.core import Huddlekey, KeyringRollback
+from huddlekey.demo import forge_rehash
+from huddlekey.keyring import Keyring, KeyringError, Sealed, public_key_fp
+from huddlekey.khipu import HEAD_DOMAIN, Khipu, _canon
+from tests.helpers import TempHuddlekey
 
 
 def _edit_share(src: Path, dst: Path, **changes) -> Path:
@@ -28,7 +28,7 @@ def _edit_share(src: Path, dst: Path, **changes) -> Path:
 
 class _Base(unittest.TestCase):
     def setUp(self):
-        self.t = TempBulla()
+        self.t = TempHuddlekey()
         self.home = self.t.home
         self.c = self.t.init.custody_shares
         self.r = self.t.init.recovery_shares
@@ -39,7 +39,7 @@ class _Base(unittest.TestCase):
         self.t._tmp.cleanup()
 
     def open(self, shares, **kw):
-        return Bulla.open(self.home, shares, durable=False, **kw)
+        return Huddlekey.open(self.home, shares, durable=False, **kw)
 
 
 class Custody(_Base):
@@ -109,7 +109,7 @@ class Custody(_Base):
 
     def test_share_from_another_custody_set_is_named(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as other:
-            b2, res2 = Bulla.init(Path(other), durable=False)
+            b2, res2 = Huddlekey.init(Path(other), durable=False)
             b2.close()
             with self.assertRaises(hufu.ShareError) as cm:
                 self.open([self.c[0], self.c[1], res2.custody_shares[2]])
@@ -153,7 +153,7 @@ class Custody(_Base):
         self.assertEqual(led.entries()[-1]["op"], "seal")
         self.assertTrue(led.verify().ok)
         with self.assertRaises(Sealed):
-            Bulla(self.home, keyring=kr)
+            Huddlekey(self.home, keyring=kr)
 
 
 class BreakGlass(_Base):
@@ -191,7 +191,7 @@ class BreakGlass(_Base):
 
 class SignedLedger(unittest.TestCase):
     def setUp(self):
-        self.t = TempBulla()
+        self.t = TempHuddlekey()
         b = self.t.b
         for i in range(10):
             tok, _ = b.tokenize(f"4111{i:012d}", "acme")
@@ -224,7 +224,7 @@ class SignedLedger(unittest.TestCase):
         One share cannot unseal; without the signing key a rehashed edit fails."""
         self.t.b.close()
         with self.assertRaises(hufu.QuorumError):
-            Bulla.open(self.t.home, self.t.shares[:1], durable=False)
+            Huddlekey.open(self.t.home, self.t.shares[:1], durable=False)
         path = self.t.home / "khipu.jsonl"
         lines = path.read_text(encoding="utf-8").splitlines()
         lines[3] = lines[3].replace('"acme"', '"evil"')
@@ -268,7 +268,7 @@ class SignedLedger(unittest.TestCase):
         b.close()
         shutil.copy(old, self.t.home / hufu.KEYRING)
         with self.assertRaises(KeyringRollback):
-            Bulla.open(self.t.home, self.t.shares, durable=False)
+            Huddlekey.open(self.t.home, self.t.shares, durable=False)
 
 
 if __name__ == "__main__":

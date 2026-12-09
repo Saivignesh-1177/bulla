@@ -1,4 +1,4 @@
-"""python -m bulla <command>
+"""python -m huddlekey <command>
 
 Custody:   init | status | unseal (interactive session) | seal
 Data:      tokenize | detokenize (through KAUTILYA) | verify (public key only)
@@ -9,9 +9,9 @@ Service:   serve (gateway plus /healthz, /readyz, /metrics; SIGTERM seals)
 KMS:       kms-enroll | init --kms ... --kms-mode auto|dual | any command with --kms ...
 Other:     demo | bench | fips-status
 
-Commands that need keys take --share PATH (repeat it t times) or BULLA_SHARES
+Commands that need keys take --share PATH (repeat it t times) or HUDDLEKEY_SHARES
 (paths joined with the OS path separator). With a key provider enrolled in
-auto mode, --kms and --kms-key (or BULLA_KMS, BULLA_KMS_KEY) unseal without
+auto mode, --kms and --kms-key (or HUDDLEKEY_KMS, HUDDLEKEY_KMS_KEY) unseal without
 shares. One-shot commands unseal, run and
 seal in the same process. `unseal` keeps the keys in memory for a session that
 reads commands from stdin until `seal` or end of input.
@@ -27,7 +27,8 @@ import sys
 from pathlib import Path
 
 from . import hufu
-from .core import Bulla, CommitmentMismatch, KeyringRollback
+from .compat import default_home, getenv
+from .core import Huddlekey, CommitmentMismatch, KeyringRollback
 from .ff1 import FF1Error
 from .kautilya import Gate, PolicyError, approve, load_key_file, make_request, write_key_file
 from .keyring import KeyringError, Sealed, UnknownKeyVersion, public_key_fp
@@ -40,34 +41,35 @@ SESSION_CMDS = (NEEDS_KEYS - {"gateway", "serve"}) | {"verify", "status", "seal"
 
 
 def _home(args) -> Path:
-    return Path(args.home or os.environ.get("BULLA_HOME") or ".bulla")
+    return Path(args.home or getenv("HUDDLEKEY_HOME") or default_home())
 
 
 def _shares(args) -> list[Path]:
     s = list(args.share or [])
-    if not s and os.environ.get("BULLA_SHARES"):
-        s = [p for p in os.environ["BULLA_SHARES"].split(os.pathsep) if p]
+    env_shares = None if s else getenv("HUDDLEKEY_SHARES")
+    if env_shares:
+        s = [p for p in env_shares.split(os.pathsep) if p]
     return [Path(p) for p in s]
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="bulla", description="Offline tokenization with split key custody, "
+    ap = argparse.ArgumentParser(prog="huddlekey", description="Offline tokenization with split key custody, "
                                  "a detokenization policy engine and a tamper-evident ledger.")
-    ap.add_argument("--home", help="state directory (default $BULLA_HOME or ./.bulla)")
+    ap.add_argument("--home", help="state directory (default $HUDDLEKEY_HOME or ./.huddlekey)")
     ap.add_argument("--share", action="append", help="custodian share file (repeat t times)")
     ap.add_argument("--breakglass", action="store_true", help="unseal with the recovery quorum instead")
     ap.add_argument("--reason", help="required with --breakglass; written to the ledger")
     g = ap.add_argument_group("key provider (Phase 4; optional extras in requirements-kms.txt)")
-    g.add_argument("--kms", help="aws-kms | azure-kv | vault-transit | pkcs11 (or $BULLA_KMS)")
+    g.add_argument("--kms", help="aws-kms | azure-kv | vault-transit | pkcs11 (or $HUDDLEKEY_KMS)")
     g.add_argument("--kms-key", help="key id/ARN/alias, Key Vault key URL, transit key name or PKCS#11 "
-                                     "key label (or $BULLA_KMS_KEY)")
+                                     "key label (or $HUDDLEKEY_KMS_KEY)")
     g.add_argument("--kms-region", help="aws-kms region (default: the AWS SDK's)")
     g.add_argument("--kms-addr", help="vault-transit address (or $VAULT_ADDR / $BAO_ADDR)")
     g.add_argument("--kms-mount", help="vault-transit mount (default transit)")
     g.add_argument("--kms-namespace", help="vault-transit namespace (Vault Enterprise / OpenBao)")
     g.add_argument("--kms-algorithm", help="azure-kv wrap algorithm (default RSA-OAEP-256; A256KW for Managed HSM)")
-    g.add_argument("--pkcs11-lib", help="PKCS#11 module path (or $BULLA_PKCS11_LIB)")
-    g.add_argument("--pkcs11-token", help="PKCS#11 token label (or $BULLA_PKCS11_TOKEN)")
+    g.add_argument("--pkcs11-lib", help="PKCS#11 module path (or $HUDDLEKEY_PKCS11_LIB)")
+    g.add_argument("--pkcs11-token", help="PKCS#11 token label (or $HUDDLEKEY_PKCS11_TOKEN)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("init", help="create custody: split root keys into share files")
@@ -176,19 +178,19 @@ def _provider(args):
     """Key provider from flags or environment, or None. Endpoints and keys come
     from the operator here, never from keyring.sealed (see kms.from_options)."""
     from . import kms
-    kind = getattr(args, "kms", None) or os.environ.get("BULLA_KMS")
+    kind = getattr(args, "kms", None) or getenv("HUDDLEKEY_KMS")
     if not kind:
         return None
     return kms.from_options(
-        kind, args.kms_key or os.environ.get("BULLA_KMS_KEY"), region=args.kms_region,
+        kind, args.kms_key or getenv("HUDDLEKEY_KMS_KEY"), region=args.kms_region,
         addr=args.kms_addr or os.environ.get("VAULT_ADDR") or os.environ.get("BAO_ADDR"),
         mount=args.kms_mount, namespace=args.kms_namespace or os.environ.get("VAULT_NAMESPACE"),
-        algorithm=args.kms_algorithm, pkcs11_lib=args.pkcs11_lib or os.environ.get("BULLA_PKCS11_LIB"),
-        pkcs11_token=args.pkcs11_token or os.environ.get("BULLA_PKCS11_TOKEN"))
+        algorithm=args.kms_algorithm, pkcs11_lib=args.pkcs11_lib or getenv("HUDDLEKEY_PKCS11_LIB"),
+        pkcs11_token=args.pkcs11_token or getenv("HUDDLEKEY_PKCS11_TOKEN"))
 
 
 def fips_status() -> dict:
-    """Report, do not claim: BULLA is not FIPS validated. This says whether the
+    """Report, do not claim: Huddlekey is not FIPS validated. This says whether the
     OpenSSL under `cryptography` is running with a FIPS provider."""
     from cryptography.hazmat.backends.openssl import backend
     try:
@@ -199,8 +201,8 @@ def fips_status() -> dict:
     import cryptography
     return {"cryptography": cryptography.__version__, "openssl": backend.openssl_version_text(),
             "fips_enabled": fips,
-            "note": "BULLA is not FIPS validated. fips_enabled=true means the OpenSSL that cryptography loaded "
-                    "has a FIPS provider active; see the README for which BULLA algorithms that covers."}
+            "note": "Huddlekey is not FIPS validated. fips_enabled=true means the OpenSSL that cryptography loaded "
+                    "has a FIPS provider active; see the README for which Huddlekey algorithms that covers."}
 
 
 def _verify(home: Path, args) -> int:
@@ -232,8 +234,8 @@ def _status(home: Path) -> int:
     return 0
 
 
-def run_command(args, b: Bulla) -> int:
-    """Commands that need an unsealed Bulla."""
+def run_command(args, b: Huddlekey) -> int:
+    """Commands that need an unsealed Huddlekey."""
     if args.cmd == "tokenize":
         try:
             token, receipt = b.tokenize(args.value, args.tenant, args.mode, args.cls)
@@ -307,7 +309,7 @@ def _upstream(args):
     return MockLLM()
 
 
-def _ai_command(args, b: Bulla) -> int:
+def _ai_command(args, b: Huddlekey) -> int:
     from .detect import ConfigError
     from .firewall import Firewall, FirewallError
     from . import rag
@@ -341,7 +343,7 @@ def _ai_command(args, b: Bulla) -> int:
             _err(str(exc))
             return 2
         print(json.dumps({"answer": r["choices"][0]["message"].get("content"), "retrieved": r["retrieved"],
-                          "bulla": r["bulla"]}))
+                          "huddlekey": r["huddlekey"]}))
     elif args.cmd in ("gateway", "serve"):
         import signal
         import threading
@@ -367,10 +369,10 @@ def _ai_command(args, b: Bulla) -> int:
     return 0
 
 
-def _open(home: Path, args) -> Bulla | None:
+def _open(home: Path, args) -> Huddlekey | None:
     from .kms import KeyProviderError
     try:
-        return Bulla.open(home, _shares(args), breakglass=args.breakglass, reason=args.reason,
+        return Huddlekey.open(home, _shares(args), breakglass=args.breakglass, reason=args.reason,
                           provider=None if args.breakglass else _provider(args))
     except (hufu.ShareError, KeyringError, KeyringRollback, KeyProviderError, ValueError,
             FileNotFoundError) as exc:
@@ -388,7 +390,7 @@ def _session(home: Path, args, ap: argparse.ArgumentParser) -> int:
     try:
         while True:
             if tty:
-                print("bulla> ", end="", flush=True)
+                print("huddlekey> ", end="", flush=True)
             line = sys.stdin.readline()
             if not line:
                 break
@@ -447,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
             if (prov is None) != (args.kms_mode is None):
                 _err("--kms-mode and --kms go together")
                 return 2
-            b, res = Bulla.init(home, args.threshold, args.custodians,
+            b, res = Huddlekey.init(home, args.threshold, args.custodians,
                                 args.recovery_threshold, args.recovery_custodians,
                                 provider=prov, provider_mode=args.kms_mode)
         except (FileExistsError, ValueError, KeyProviderError) as exc:
@@ -464,7 +466,7 @@ def main(argv: list[str] | None = None) -> int:
                                   "record ledger_key_fp somewhere the host cannot edit"}, indent=2))
         return 0
     if not (home / hufu.MANIFEST).exists():
-        _err(f"no custody at {home}; run `bulla init` first")
+        _err(f"no custody at {home}; run `huddlekey init` first")
         return 2
     if args.cmd == "status":
         return _status(home)

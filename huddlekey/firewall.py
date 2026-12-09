@@ -2,7 +2,7 @@
 
 Inbound, every text field of a chat request (messages, content parts, tool
 results, tool-call arguments) is scanned and each sensitive value is replaced by
-a BULLA token with a typed surface form the model can reason about:
+a Huddlekey token with a typed surface form the model can reason about:
 
     [PAN_tok_<32 base32>]          vault token, class pan
     [PAN_1111_tok_<32 base32>]     same, with a last-4 hint (config switch, off by default)
@@ -69,14 +69,14 @@ def _count(items, key="type") -> dict:
 
 
 class Firewall:
-    def __init__(self, bulla, config: dict | None = None, gate: Gate | None = None, upstream=None,
+    def __init__(self, huddlekey, config: dict | None = None, gate: Gate | None = None, upstream=None,
                  durable_log: bool = True):
-        self.b = bulla
+        self.b = huddlekey
         if config is None:
             config = self._pinned_config()
         self.detector = Detector(config)
         self.reuse = self.detector.cfg["reuse_tokens"]
-        self.gate = gate or Gate(bulla)
+        self.gate = gate or Gate(huddlekey)
         self.upstream = upstream
         self.tools: dict[str, callable] = {}
         self._mint_lock = threading.Lock()
@@ -147,7 +147,7 @@ class Firewall:
         if r.entities and commit:
             # Also covers reused tokens another thread minted but has not committed yet.
             self.b.commit()
-            self.b.metrics.observe("bulla_op_seconds", time.perf_counter() - t0, "redact")
+            self.b.metrics.observe("huddlekey_op_seconds", time.perf_counter() - t0, "redact")
         return r
 
     def _redact(self, text: str, tenant: str, via: str, cache: dict | None) -> Redaction:
@@ -307,7 +307,8 @@ class Firewall:
                               for d in decisions],
                 "upstream": getattr(self.upstream, "name", type(self.upstream).__name__)}
         self.b.ledger.append("firewall", path="chat", tenant=tenant, **info, outcome="ok")
-        resp["bulla"] = info
+        resp["huddlekey"] = info
+        resp["bulla"] = info     # deprecated alias of "huddlekey", removed in the next release
         return resp
 
     def _redact_message(self, msg: dict, tenant: str, via: str, cache: dict) -> list[dict]:
@@ -498,5 +499,5 @@ class HTTPUpstream:
 
 def rules(resp: dict) -> str:
     """'class:rule' for each decision a chat response carries (for printing)."""
-    ds = resp.get("bulla", {}).get("decisions", [])
+    ds = resp.get("huddlekey", {}).get("decisions", [])
     return ", ".join(f"{d['class']}:{d['rule']}" for d in ds) or "none"

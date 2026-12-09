@@ -1,7 +1,7 @@
 import hashlib
 import unittest
 
-from bulla import merkle as m
+from huddlekey import merkle as m
 
 
 def leaves(n):

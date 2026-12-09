@@ -7,11 +7,11 @@ import time
 import unittest
 from unittest import mock
 
-from bulla import khipu
-from bulla.kautilya import Gate, make_request
-from bulla.khipu import LedgerWriteError
+from huddlekey import khipu
+from huddlekey.kautilya import Gate, make_request
+from huddlekey.khipu import LedgerWriteError
 
-from .helpers import TempBulla
+from .helpers import TempHuddlekey
 
 POLICY = {"version": 1, "default": "deny", "rules": [
     {"id": "R1", "effect": "allow", "roles": ["svc"], "tenants": ["acme"], "classes": ["pan"],
@@ -21,7 +21,7 @@ POLICY = {"version": 1, "default": "deny", "rules": [
 
 class GroupCommit(unittest.TestCase):
     def setUp(self):
-        self.t = TempBulla()
+        self.t = TempHuddlekey()
         self.b = self.t.b
         self.b.ledger.durable = True            # these tests are about fsync
 

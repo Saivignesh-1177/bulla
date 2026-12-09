@@ -202,8 +202,8 @@ def _in_window(rule: dict, now: float) -> bool:
 
 
 class Gate:
-    def __init__(self, bulla, policy_path: Path | None = None, clock=time.time, window: int = WINDOW_S):
-        self.b = bulla
+    def __init__(self, huddlekey, policy_path: Path | None = None, clock=time.time, window: int = WINDOW_S):
+        self.b = huddlekey
         self.clock = clock
         self.window = window
         self.policy: dict | None = None
@@ -376,7 +376,7 @@ class Gate:
         d.seq = r["seq"]
         m = getattr(self.b, "metrics", None)
         if m is not None:
-            m.inc("bulla_policy_decisions_total", "allow" if d.allow else "deny", d.rule)
+            m.inc("huddlekey_policy_decisions_total", "allow" if d.allow else "deny", d.rule)
         return d
 
     def evaluate(self, req: dict) -> Decision:

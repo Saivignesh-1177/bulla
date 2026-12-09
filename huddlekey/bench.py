@@ -1,7 +1,7 @@
 """Latency measurement on the local machine. Numbers depend on disk and CPU.
 
 Phase 4 adds concurrent runs (N threads calling tokenize or detokenize on one
-Bulla, which is what the gateway does under load), a 10-record request through
+Huddlekey, which is what the gateway does under load), a 10-record request through
 the policy gate, and cold redaction, all with the ledger's group commit."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 import json
 
 from . import hufu, merkle
-from .core import Bulla
+from .core import Huddlekey
 from .detect import luhn_ok
 from .firewall import Firewall, MockLLM
 from .kautilya import Gate, make_request
@@ -81,12 +81,12 @@ def _text(rng, i: int, k: int) -> str:
 
 
 def run(n: int = 1000, durable: bool = True, threads: list[int] | None = (4, 16)) -> None:
-    print(f"BULLA bench  n={n}  fsync={'on' if durable else 'off'}  "
+    print(f"Huddlekey bench  n={n}  fsync={'on' if durable else 'off'}  "
           f"python={platform.python_version()}  os={platform.system()} {platform.release()}  "
           f"cpu={platform.processor() or platform.machine()}")
-    with tempfile.TemporaryDirectory(prefix="bulla-bench-", ignore_cleanup_errors=True) as d:
+    with tempfile.TemporaryDirectory(prefix="huddlekey-bench-", ignore_cleanup_errors=True) as d:
         home = Path(d)
-        b, res = Bulla.init(home, durable=durable)
+        b, res = Huddlekey.init(home, durable=durable)
         b.close()
         shares = res.custody_shares[:3]
         core, full = [], []
@@ -96,12 +96,12 @@ def run(n: int = 1000, durable: bool = True, threads: list[int] | None = (4, 16)
             core.append(time.perf_counter() - t0)
             kr.wipe()
             t0 = time.perf_counter()
-            b = Bulla.open(home, shares, durable=durable)
+            b = Huddlekey.open(home, shares, durable=durable)
             full.append(time.perf_counter() - t0)
             b.close()
         print(_line("unseal 3-of-5", core) + "   (check shares, interpolate, open keyring)")
         print(_line("unseal + open", full) + "   (plus open vault and ledger, log the unseal)")
-        b = Bulla.open(home, shares, durable=durable)
+        b = Huddlekey.open(home, shares, durable=durable)
         try:
             res: dict[str, list[float]] = {k: [] for k in ("tokenize vault", "detokenize vault",
                                                             "tokenize ff1", "detokenize ff1")}

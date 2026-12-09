@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-label="Figure: one record through bulla/vault.py. The value is sealed with AES-256-GCM under a fresh DEK, the DEK is wrapped under KEK[v] from the sealed keyring, the keyring opens only with a hufu 3-of-5 share quorum or a KMS, and a keyed commitment goes into the khipu Merkle tree with an Ed25519-signed tree head. Measured: 100 of 100 vault bit flips and 100 of 100 ledger mutations detected, 0 of 10,000 fuzzed policy requests wrongly allowed, 0 of 1,097 standard-form values leaked to the model.">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-label="Figure: one record through huddlekey/vault.py. The value is sealed with AES-256-GCM under a fresh DEK, the DEK is wrapped under KEK[v] from the sealed keyring, the keyring opens only with a hufu 3-of-5 share quorum or a KMS, and a keyed commitment goes into the khipu Merkle tree with an Ed25519-signed tree head. Measured: 100 of 100 vault bit flips and 100 of 100 ledger mutations detected, 0 of 10,000 fuzzed policy requests wrongly allowed, 0 of 1,097 standard-form values leaked to the model.">
 <style>
 text{font-family:'Roboto Condensed','Arial Narrow',Arial,sans-serif;font-stretch:condensed;fill:#111}
 .h{font-size:17px;font-weight:700}.k{font-size:13.5px;font-weight:700}.s{font-size:12px;fill:#333}.m{white-space:pre;font-family:ui-monospace,Consolas,Menlo,monospace;font-stretch:normal;font-size:11.5px;fill:#111}
@@ -11,7 +11,7 @@ text{font-family:'Roboto Condensed','Arial Narrow',Arial,sans-serif;font-stretch
 <marker id="ma" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1L10,5L0,9z" fill="#8a1c1c"/></marker>
 </defs>
 <rect width="960" height="470" fill="#fff"/>
-<text class="h" x="20" y="28">Fig. 1  One record through bulla/vault.py, the hufu keyring and the khipu ledger</text>
+<text class="h" x="20" y="28">Fig. 1  One record through huddlekey/vault.py, the hufu keyring and the khipu ledger</text>
 <line class="r" x1="20" y1="40" x2="940" y2="40"/>
 <line x1="20" y1="40" x2="110" y2="40" stroke="#8a1c1c" stroke-width="3"/>
 
@@ -37,7 +37,7 @@ text{font-family:'Roboto Condensed','Arial Narrow',Arial,sans-serif;font-stretch
 
 <!-- keyring -->
 <rect class="b" x="210" y="244" width="330" height="62"/>
-<text class="k" x="222" y="265">keyring.sealed  (bulla/keyring.py)</text>
+<text class="k" x="222" y="265">keyring.sealed  (huddlekey/keyring.py)</text>
 <text class="s" x="222" y="284">KEKs by version, commitment key, Ed25519 ledger key,</text>
 <text class="s" x="222" y="299">caller API keys, pinned policy hash. Whole only in memory.</text>
 
@@ -89,7 +89,7 @@ text{font-family:'Roboto Condensed','Arial Narrow',Arial,sans-serif;font-stretch
 
 <!-- measured -->
 <line class="r" x1="20" y1="336" x2="940" y2="336"/>
-<text class="k" x="20" y="356">Measured 2026-12-07: python -m unittest (166 tests) and python -m bulla eval-ai (400 docs, seed 1177)</text>
+<text class="k" x="20" y="356">Measured 2026-12-07: python -m unittest (166 tests) and python -m huddlekey eval-ai (400 docs, seed 1177)</text>
 <text class="n" x="20" y="400">100/100</text><text class="s" x="20" y="420">vault ciphertext bit flips</text><text class="s" x="20" y="435">detected on read</text>
 <text class="n" x="255" y="400">100/100</text><text class="s" x="255" y="420">ledger mutations detected</text><text class="s" x="255" y="435">by khipu verify</text>
 <text class="n" x="490" y="400">0 / 10,000</text><text class="s" x="490" y="420">fuzzed detokenize requests allowed</text><text class="s" x="490" y="435">that the policy text denies</text>

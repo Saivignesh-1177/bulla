@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from . import hufu, merkle, shamir
-from .core import Bulla
+from .core import Huddlekey
 from .kautilya import Gate, approve, make_request
 from .keyring import Keyring, KeyringError, Sealed, public_key_fp
 from .khipu import HEAD_DOMAIN, Khipu, _canon
@@ -59,7 +59,7 @@ def run(home: Path) -> int:
 
     _say("\n[7] Init custody: root keys split, nothing whole on disk")
     t0 = time.perf_counter()
-    b, res = Bulla.init(home)
+    b, res = Huddlekey.init(home)
     _say(f"  custody 3-of-5: {', '.join(p.stem for p in res.custody_shares)}")
     _say(f"  recovery 4-of-5 (break-glass): {', '.join(p.stem for p in res.recovery_shares)}")
     _say(f"  ledger signing key: Ed25519, fingerprint {res.ledger_key_fp} (the auditor pins this)")
@@ -75,7 +75,7 @@ def run(home: Path) -> int:
 
     _say("\n[8] Unseal with custodians 1, 3 and 5")
     t0 = time.perf_counter()
-    b = Bulla.open(home, [c[0], c[2], c[4]])
+    b = Huddlekey.open(home, [c[0], c[2], c[4]])
     _say(f"  unsealed in {(time.perf_counter() - t0) * 1000:.2f} ms (check shares, interpolate, open keyring, log)")
     b.load_policy(POLICY)
     keys = {cid: b.add_caller(cid, role, ten) for cid, role, ten in CALLERS}
@@ -177,10 +177,10 @@ def run(home: Path) -> int:
     sc.check(exc is not None, "keyring refuses use after seal", type(exc).__name__ if exc else "")
 
     _say("\n[15] Insider with one custodian share (plus the sealed keyring file)")
-    exc = _expect_raise(lambda: Bulla.open(home, [c[1]]), hufu.QuorumError)
+    exc = _expect_raise(lambda: Huddlekey.open(home, [c[1]]), hufu.QuorumError)
     _say(f"  1 share  -> {type(exc).__name__}: {exc}")
     sc.check(isinstance(exc, hufu.QuorumError), "one share cannot unseal")
-    exc = _expect_raise(lambda: Bulla.open(home, [c[1], c[3]]), hufu.QuorumError)
+    exc = _expect_raise(lambda: Huddlekey.open(home, [c[1], c[3]]), hufu.QuorumError)
     _say(f"  2 shares -> {type(exc).__name__}: {exc}")
     sc.check(isinstance(exc, hufu.QuorumError), "two shares cannot unseal")
     man = hufu.load_manifest(home)
@@ -197,22 +197,22 @@ def run(home: Path) -> int:
     y[7] ^= 0x40
     d4["y"] = base64.b64encode(bytes(y)).decode()
     forged.write_text(json.dumps(d4), encoding="utf-8")
-    exc = _expect_raise(lambda: Bulla.open(home, [c[0], c[2], forged]), hufu.ShareError)
+    exc = _expect_raise(lambda: Huddlekey.open(home, [c[0], c[2], forged]), hufu.ShareError)
     _say(f"  one bit flipped in custodian-4's share -> {exc}")
     sc.check(isinstance(exc, hufu.ShareError) and exc.bad == ["custodian-4"], "forged share detected and named")
     forged.unlink()
-    exc = _expect_raise(lambda: Bulla.open(home, [c[0], c[2], r[0]]), hufu.ShareError)
+    exc = _expect_raise(lambda: Huddlekey.open(home, [c[0], c[2], r[0]]), hufu.ShareError)
     _say(f"  recovery share offered for a normal unseal -> {exc}")
     sc.check(isinstance(exc, hufu.ShareError) and exc.bad == ["recovery-1"], "wrong-set share named")
 
     _say("\n[17] Break-glass: recovery quorum is higher and always logged")
-    exc = _expect_raise(lambda: Bulla.open(home, r[:3], breakglass=True, reason="custodians unreachable"),
+    exc = _expect_raise(lambda: Huddlekey.open(home, r[:3], breakglass=True, reason="custodians unreachable"),
                         hufu.QuorumError)
     _say(f"  3 recovery shares -> {type(exc).__name__}: {exc}")
     sc.check(isinstance(exc, hufu.QuorumError), "break-glass needs 4, not 3")
     clock = [time.time()]
     t0 = time.perf_counter()
-    bg = Bulla.open(home, r[:4], breakglass=True, reason="custodians unreachable (demo)", ttl=60,
+    bg = Huddlekey.open(home, r[:4], breakglass=True, reason="custodians unreachable (demo)", ttl=60,
                     clock=lambda: clock[0])
     _say(f"  4 recovery shares + reason -> unsealed in {(time.perf_counter() - t0) * 1000:.2f} ms, mode={bg.keyring.mode}")
     tail = bg.ledger.entries()

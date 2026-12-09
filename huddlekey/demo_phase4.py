@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 from . import khipu
-from .core import Bulla
+from .core import Huddlekey
 from .demo_phase2 import Score, _say
 from .devtransit import TransitServer
 from .firewall import Firewall, MockLLM
@@ -53,29 +53,29 @@ def run(home: Path) -> int:
 
     bao = TransitServer(token="s.demo-token")
     try:
-        prov = VaultTransitProvider(bao.addr, "bulla-kdk", token=bao.token)
+        prov = VaultTransitProvider(bao.addr, "huddlekey-kdk", token=bao.token)
 
         _say("\n[29] Auto-unseal through OpenBao Transit (local stand-in on loopback)")
-        b, res = Bulla.init(home / "auto", durable=True, provider=prov, provider_mode="auto")
+        b, res = Huddlekey.init(home / "auto", durable=True, provider=prov, provider_mode="auto")
         tok, _ = b.tokenize("4111111111111111", "acme", cls="pan")
         b.seal()
         t0 = time.perf_counter()
-        b = Bulla.open(home / "auto", [], provider=prov)
+        b = Huddlekey.open(home / "auto", [], provider=prov)
         _say(f"  unsealed with no shares in {(time.perf_counter() - t0) * 1000:.1f} ms, mode={b.keyring.mode}")
         sc.check(b.detokenize(tok, "acme")[0] == "4111111111111111", "provider alone unseals (auto mode)")
         last = [e for e in b.ledger.entries() if e["op"] == "unseal"][-1]
         sc.check(last.get("via") == "kms-auto", "the unseal names the provider in KHIPU", last.get("provider"))
         b.seal()
 
-        _say("\n[30] The KMS revokes BULLA's access (token rotated)")
+        _say("\n[30] The KMS revokes Huddlekey's access (token rotated)")
         bao.token = "s.rotated"
         err = None
         try:
-            Bulla.open(home / "auto", [], provider=prov)
+            Huddlekey.open(home / "auto", [], provider=prov)
         except ShareError as exc:
             err = str(exc)
         sc.check(err is not None, "revoked KMS access stops the unseal", (err or "")[:70])
-        b = Bulla.open(home / "auto", res.custody_shares[:3])
+        b = Huddlekey.open(home / "auto", res.custody_shares[:3])
         failed = [e for e in b.ledger.entries() if e["op"] == "unseal-failed"]
         sc.check(len(failed) == 1 and "provider" in failed[0]["attempt"],
                  "the failed auto-unseal is signed into KHIPU at the next unseal (3 custodian shares)")
@@ -83,32 +83,32 @@ def run(home: Path) -> int:
         bao.token = "s.demo-token"
 
         _say("\n[31] Dual control: custody shares AND the KMS")
-        b, res = Bulla.init(home / "dual", durable=True, provider=prov, provider_mode="dual")
+        b, res = Huddlekey.init(home / "dual", durable=True, provider=prov, provider_mode="dual")
         b.seal()
         shares = res.custody_shares[:3]
         try:
-            Bulla.open(home / "dual", shares)
+            Huddlekey.open(home / "dual", shares)
             got = "opened"
         except KeyringError as exc:
             got = str(exc)
         sc.check(got != "opened", "3 custodian shares without the KMS are refused", got[:60])
         try:
-            Bulla.open(home / "dual", [], provider=prov)
+            Huddlekey.open(home / "dual", [], provider=prov)
             got = "opened"
         except ShareError as exc:
             got = str(exc)
         sc.check(got != "opened", "the KMS without shares is refused (no auto wrap)", got[:60])
-        b = Bulla.open(home / "dual", shares, provider=prov)
+        b = Huddlekey.open(home / "dual", shares, provider=prov)
         sc.check(b.keyring.mode == "custody", "shares plus the KMS open the keyring")
         b.seal()
-        b = Bulla.open(home / "dual", res.recovery_shares[:4], breakglass=True, reason="KMS region outage (demo)")
+        b = Huddlekey.open(home / "dual", res.recovery_shares[:4], breakglass=True, reason="KMS region outage (demo)")
         sc.check(b.keyring.mode == "breakglass", "losing the KMS does not lose the data: 4 recovery shares open it")
         b.close()
     finally:
         bao.close()
 
     _say("\n[32] Group commit: 8 threads tokenizing with fsync on")
-    b, res = Bulla.init(home / "gc", durable=True)
+    b, res = Huddlekey.init(home / "gc", durable=True)
     synced: list[int] = []
     real_fsync = khipu.os.fsync
 
@@ -192,8 +192,8 @@ def run(home: Path) -> int:
         urllib.request.urlopen(urllib.request.Request(url + "/v1/redact", data=data, headers=h, method="POST"),
                                timeout=10).read()
         code, metrics = _get(url + "/metrics")
-        lines = [ln for ln in metrics.splitlines() if ln.startswith(("bulla_policy_decisions_total",
-                                                                     "bulla_http_requests_total"))]
+        lines = [ln for ln in metrics.splitlines() if ln.startswith(("huddlekey_policy_decisions_total",
+                                                                     "huddlekey_http_requests_total"))]
         for ln in lines[:4]:
             _say(f"  {ln}")
         sc.check(ok_ready and code == 200 and lines and "4111" not in metrics,

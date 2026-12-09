@@ -10,7 +10,7 @@ POLICY = str(Path(__file__).resolve().parent.parent / "examples" / "policy.json"
 
 def run(*args, home, shares=(), stdin=None):
     sh = [a for s in shares for a in ("--share", str(s))]
-    return subprocess.run([sys.executable, "-m", "bulla", "--home", home, *sh, *args],
+    return subprocess.run([sys.executable, "-m", "huddlekey", "--home", home, *sh, *args],
                           capture_output=True, text=True, timeout=180, input=stdin)
 
 
@@ -99,7 +99,7 @@ class CLITests(unittest.TestCase):
             self.assertEqual(run("verify", home=d).returncode, 0)
 
     def test_eval_ai_small(self):
-        r = subprocess.run([sys.executable, "-m", "bulla", "eval-ai", "--docs", "40", "--runs", "20"],
+        r = subprocess.run([sys.executable, "-m", "huddlekey", "eval-ai", "--docs", "40", "--runs", "20"],
                            capture_output=True, text=True, timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("blocked 8/8", r.stdout)

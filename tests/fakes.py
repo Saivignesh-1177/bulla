@@ -9,7 +9,7 @@ formats. No network: the Vault Transit fake listens on 127.0.0.1 only.
                   encrypted_key) -> UnwrapResult(key_id, algorithm, key)
   TransitServer   OpenBao / Vault Transit: POST /v1/<mount>/encrypt|decrypt/<key>,
                   X-Vault-Token, {"plaintext": b64} -> {"data": {"ciphertext": "vault:v1:..."}}
-  FakePkcs11      the python-pkcs11 surface BULLA uses: lib(path).get_token(token_label=)
+  FakePkcs11      the python-pkcs11 surface Huddlekey uses: lib(path).get_token(token_label=)
                   .open(user_pin=) -> session.get_key(object_class=, key_type=, label=)
                   -> key.encrypt/decrypt(data, mechanism=, mechanism_param=iv)
 """
@@ -26,7 +26,7 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from bulla.devtransit import TransitServer  # noqa: F401  (re-exported for the tests)
+from huddlekey.devtransit import TransitServer  # noqa: F401  (re-exported for the tests)
 
 
 class FakeClientError(Exception):
@@ -39,7 +39,7 @@ class FakeAwsKms:
     """Symmetric KMS key. The encryption context is authenticated, as in KMS."""
 
     def __init__(self, key_arn: str = "arn:aws:kms:us-east-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab",
-                 aliases: tuple = ("alias/bulla",)):
+                 aliases: tuple = ("alias/huddlekey",)):
         self.arn = key_arn
         self.names = {key_arn, key_arn.rsplit("/", 1)[-1], *aliases}
         self._k = AESGCM.generate_key(256)
@@ -91,7 +91,7 @@ class UnwrapResult:
 class FakeAzureCrypto:
     """RSA-OAEP-256 wrap with a real RSA key, like a Key Vault RSA key."""
 
-    def __init__(self, kid: str = "https://bulla-test.vault.azure.net/keys/bulla-kdk/0123456789abcdef"):
+    def __init__(self, kid: str = "https://huddlekey-test.vault.azure.net/keys/huddlekey-kdk/0123456789abcdef"):
         from cryptography.hazmat.primitives.asymmetric import rsa
         self.kid = kid
         self._sk = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -130,7 +130,7 @@ class FakePkcs11:
     class PinIncorrect(Exception):
         pass
 
-    def __init__(self, token_label="bulla", pin="1234", key_label="bulla-kdk"):
+    def __init__(self, token_label="huddlekey", pin="1234", key_label="huddlekey-kdk"):
         self.token_label, self.pin, self.key_label = token_label, pin, key_label
         self._k = secrets.token_bytes(32)
         self.calls: list[str] = []

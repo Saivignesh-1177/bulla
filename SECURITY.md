@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report security problems privately through GitHub Security Advisories:
-[open a private report](https://github.com/Saivignesh-1177/bulla/security/advisories/new)
+[open a private report](https://github.com/Saivignesh-1177/huddlekey/security/advisories/new)
 (Security tab, then "Report a vulnerability"). Do not open a public issue for a suspected vulnerability.
 
 A useful report has the commit or release you tested, the commands or input that reproduce the problem,
@@ -12,22 +12,22 @@ real share files, keys or caller key files.
 
 ## Scope
 
-BULLA is an offline tokenization vault with split key custody, a detokenization policy engine, a
+Huddlekey is an offline tokenization vault with split key custody, a detokenization policy engine, a
 tamper-evident ledger and an AI data firewall. It is a portfolio project, not a hosted service.
 
 In scope:
 
-- Vault (`bulla/vault.py`, `bulla/core.py`, `bulla/ff1.py`): a stored value that can be read, changed,
+- Vault (`huddlekey/vault.py`, `huddlekey/core.py`, `huddlekey/ff1.py`): a stored value that can be read, changed,
   moved to another tenant or re-homed to another key version without detection.
-- Ledger (`bulla/khipu.py`, `bulla/merkle.py`): an edit, truncation or rewrite that `verify` accepts, an
+- Ledger (`huddlekey/khipu.py`, `huddlekey/merkle.py`): an edit, truncation or rewrite that `verify` accepts, an
   acknowledged operation that is not durable, or a proof that verifies for the wrong tree.
-- Custody (`bulla/hufu.py`, `bulla/shamir.py`, `bulla/keyring.py`, `bulla/kms.py`): unsealing below the
+- Custody (`huddlekey/hufu.py`, `huddlekey/shamir.py`, `huddlekey/keyring.py`, `huddlekey/kms.py`): unsealing below the
   quorum, a forged or foreign share that is accepted, a key written to disk in the clear, or a key provider
   endpoint taken from `keyring.sealed`.
-- Policy gate (`bulla/kautilya.py`): any request that is allowed when the policy text says deny, including
+- Policy gate (`huddlekey/kautilya.py`): any request that is allowed when the policy text says deny, including
   replay, stale, wrong-tenant, self-approved or split requests.
-- AI firewall (`bulla/detect.py`, `bulla/normalize.py`, `bulla/firewall.py`, `bulla/gateway.py`,
-  `bulla/rag.py`): a configured type in a standard form reaching the upstream model or the RAG index, a
+- AI firewall (`huddlekey/detect.py`, `huddlekey/normalize.py`, `huddlekey/firewall.py`, `huddlekey/gateway.py`,
+  `huddlekey/rag.py`): a configured type in a standard form reaching the upstream model or the RAG index, a
   token revealed without an allow decision, or an unsigned or replayed gateway request that is served.
 - Crafted input that crashes or hangs any of the above (for example catastrophic regex backtracking).
 

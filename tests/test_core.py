@@ -6,10 +6,10 @@ import unittest
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from bulla.core import CommitmentMismatch
-from bulla.keyring import UnknownKeyVersion
-from bulla.vault import TokenNotFound, VaultIntegrityError, data_aad, wrap_aad
-from tests.helpers import TempBulla
+from huddlekey.core import CommitmentMismatch
+from huddlekey.keyring import UnknownKeyVersion
+from huddlekey.vault import TokenNotFound, VaultIntegrityError, data_aad, wrap_aad
+from tests.helpers import TempHuddlekey
 
 VALUES = ["4111111111111111", "5555555555554444", "378282246310005", "test.user@example.com",
           "", "unicode: ñ 漢字", "x" * 4096]
@@ -17,7 +17,7 @@ VALUES = ["4111111111111111", "5555555555554444", "378282246310005", "test.user@
 
 class RoundTrip(unittest.TestCase):
     def setUp(self):
-        self.t = TempBulla()
+        self.t = TempHuddlekey()
         self.b = self.t.b
 
     def tearDown(self):
@@ -79,7 +79,7 @@ class RoundTrip(unittest.TestCase):
 
 class AADBinding(unittest.TestCase):
     def setUp(self):
-        self.t = TempBulla()
+        self.t = TempHuddlekey()
         self.b = self.t.b
         self.tok1, _ = self.b.tokenize("4111111111111111", "acme")
         self.tok2, _ = self.b.tokenize("5555555555554444", "acme")
@@ -145,7 +145,7 @@ class AADBinding(unittest.TestCase):
 
 class KeyVersions(unittest.TestCase):
     def setUp(self):
-        self.t = TempBulla()
+        self.t = TempHuddlekey()
         self.b = self.t.b
         self.toks = [self.b.tokenize(f"4111{i:012d}", "acme")[0] for i in range(25)]
         self.db = sqlite3.connect(str(self.t.home / "vault.db"))

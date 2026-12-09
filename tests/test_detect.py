@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from bulla.detect import ConfigError, Detector, iban_check_digits, iban_ok, luhn_ok, ssn_ok
+from huddlekey.detect import ConfigError, Detector, iban_check_digits, iban_ok, luhn_ok, ssn_ok
 
 CONFIG = json.loads((Path(__file__).resolve().parent.parent / "examples" / "firewall.json").read_text(encoding="utf-8"))
 

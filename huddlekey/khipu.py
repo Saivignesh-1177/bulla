@@ -331,7 +331,7 @@ class Khipu:
                 bad(i, f"seq {i}: chain hash mismatch")
             prev = _chain(prev, lh)
             leaves.append(lh)
-            # Bulla rule: what comes out must match the commitment made on the way in.
+            # Huddlekey rule: what comes out must match the commitment made on the way in.
             key = (e.get("tenant"), e.get("token"))
             if e.get("op") == "tokenize" and e.get("commit"):
                 commits[key] = e["commit"]

@@ -1,6 +1,6 @@
 """A local stand-in for the OpenBao / HashiCorp Vault Transit engine, for the
 demo and the tests. Loopback only, keys in memory, no persistence, no auth
-beyond one static token. It implements just the two calls BULLA makes:
+beyond one static token. It implements just the two calls Huddlekey makes:
 
   POST /v1/<mount>/encrypt/<key>   {"plaintext": b64}   -> {"data": {"ciphertext": "vault:v1:...", "key_version": 1}}
   POST /v1/<mount>/decrypt/<key>   {"ciphertext": ...}   -> {"data": {"plaintext": b64}}
@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 class TransitServer:
     """Minimal OpenBao / Vault Transit engine on 127.0.0.1."""
 
-    def __init__(self, token: str = "s.test-token", mount: str = "transit", keys: tuple = ("bulla-kdk",)):
+    def __init__(self, token: str = "s.test-token", mount: str = "transit", keys: tuple = ("huddlekey-kdk",)):
         self.token = token
         self.mount = mount
         self.keys = {k: AESGCM.generate_key(256) for k in keys}

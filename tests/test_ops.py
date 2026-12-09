@@ -12,8 +12,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from bulla.gateway import Gateway, make_server, sign_http
-from bulla.metrics import Metrics
+from huddlekey.gateway import Gateway, make_server, sign_http
+from huddlekey.metrics import Metrics
 
 from .test_firewall import Base
 
@@ -23,17 +23,17 @@ ROOT = Path(__file__).resolve().parent.parent
 class MetricsFormat(unittest.TestCase):
     def test_prometheus_text(self):
         m = Metrics()
-        m.inc("bulla_policy_decisions_total", "deny", 'R"1\n')
-        m.observe("bulla_op_seconds", 0.003, "tokenize")
-        m.observe("bulla_op_seconds", 0.2, "tokenize")
-        m.gauge("bulla_sealed", "sealed", lambda: 0)
+        m.inc("huddlekey_policy_decisions_total", "deny", 'R"1\n')
+        m.observe("huddlekey_op_seconds", 0.003, "tokenize")
+        m.observe("huddlekey_op_seconds", 0.2, "tokenize")
+        m.gauge("huddlekey_sealed", "sealed", lambda: 0)
         out = m.render()
-        self.assertIn('bulla_policy_decisions_total{effect="deny",rule="R\\"1\\n"} 1', out)
-        self.assertIn('bulla_op_seconds_bucket{op="tokenize",le="0.005"} 1', out)
-        self.assertIn('bulla_op_seconds_bucket{op="tokenize",le="+Inf"} 2', out)
-        self.assertIn('bulla_op_seconds_count{op="tokenize"} 2', out)
-        self.assertIn("# TYPE bulla_op_seconds histogram", out)
-        self.assertIn("bulla_sealed 0", out)
+        self.assertIn('huddlekey_policy_decisions_total{effect="deny",rule="R\\"1\\n"} 1', out)
+        self.assertIn('huddlekey_op_seconds_bucket{op="tokenize",le="0.005"} 1', out)
+        self.assertIn('huddlekey_op_seconds_bucket{op="tokenize",le="+Inf"} 2', out)
+        self.assertIn('huddlekey_op_seconds_count{op="tokenize"} 2', out)
+        self.assertIn("# TYPE huddlekey_op_seconds histogram", out)
+        self.assertIn("huddlekey_sealed 0", out)
         # every sample line is name{labels} value
         for line in out.splitlines():
             if not line.startswith("#"):
@@ -82,10 +82,10 @@ class Service(Base):
         code, ctype, text = self.get("/metrics")
         self.assertEqual(code, 200)
         self.assertTrue(ctype.startswith("text/plain"))
-        self.assertIn('bulla_http_requests_total{path="/v1/redact",code="200"} 1', text)
-        self.assertRegex(text, r'bulla_policy_decisions_total\{effect="deny",rule="DEFAULT-deny"\} [1-9]')
-        self.assertRegex(text, r'bulla_ledger_batch_entries_count [1-9]')
-        self.assertIn("bulla_sealed 0", text)
+        self.assertIn('huddlekey_http_requests_total{path="/v1/redact",code="200"} 1', text)
+        self.assertRegex(text, r'huddlekey_policy_decisions_total\{effect="deny",rule="DEFAULT-deny"\} [1-9]')
+        self.assertRegex(text, r'huddlekey_ledger_batch_entries_count [1-9]')
+        self.assertIn("huddlekey_sealed 0", text)
         # no values or tokens in the metrics
         self.assertNotIn("4111", text)
         self.assertNotIn("tok_", text)
@@ -126,14 +126,14 @@ class DeployFiles(unittest.TestCase):
         self.assertRegex(d, r"(?m)^FROM python:[\w.-]+@sha256:[0-9a-f]{64}$")
         self.assertRegex(d, r"(?m)^USER 10001:10001$")
         self.assertNotRegex(d, r"(?m)^USER (root|0)\b")
-        self.assertIn('ENTRYPOINT ["python", "-m", "bulla"]', d)
+        self.assertIn('ENTRYPOINT ["python", "-m", "huddlekey"]', d)
         self.assertIn('"serve"', d)
         ign = (ROOT / ".dockerignore").read_text(encoding="utf-8")
-        for secret in ("*.share", "*.key", "keyring.sealed", ".bulla"):
+        for secret in ("*.share", "*.key", "keyring.sealed", ".huddlekey"):
             self.assertIn(secret, ign)
 
     def test_kubernetes_manifest(self):
-        text = (ROOT / "deploy" / "kubernetes" / "bulla.yaml").read_text(encoding="utf-8")
+        text = (ROOT / "deploy" / "kubernetes" / "huddlekey.yaml").read_text(encoding="utf-8")
         for needle in ("pod-security.kubernetes.io/enforce: restricted", "runAsNonRoot: true",
                        "allowPrivilegeEscalation: false", "readOnlyRootFilesystem: true", 'drop: ["ALL"]',
                        "type: RuntimeDefault", "kind: NetworkPolicy", 'policyTypes: ["Ingress", "Egress"]',
@@ -158,7 +158,7 @@ class DeployFiles(unittest.TestCase):
         self.assertEqual({p["port"] for r in np["ingress"] for p in r["ports"]}, {8088})
 
     def test_fips_status_reports_and_does_not_claim(self):
-        r = subprocess.run([sys.executable, "-m", "bulla", "fips-status"], capture_output=True, text=True,
+        r = subprocess.run([sys.executable, "-m", "huddlekey", "fips-status"], capture_output=True, text=True,
                            cwd=ROOT, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)

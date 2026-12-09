@@ -10,8 +10,8 @@
 
 Every POST is signed by the caller with its KAUTILYA API key:
 
-  X-Bulla-Caller, X-Bulla-Purpose, X-Bulla-Detokenize (0/1), X-Bulla-Ts, X-Bulla-Nonce,
-  X-Bulla-Signature = HMAC-SHA256(key, domain | method | path | caller | purpose |
+  X-Huddlekey-Caller, X-Huddlekey-Purpose, X-Huddlekey-Detokenize (0/1), X-Huddlekey-Ts, X-Huddlekey-Nonce,
+  X-Huddlekey-Signature = HMAC-SHA256(key, domain | method | path | caller | purpose |
                                   detokenize | ts | nonce | SHA-256(body))
 
 The purpose and the detokenize flag are inside the signature, so neither a
@@ -33,6 +33,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from .compat import gateway_headers
 from .firewall import Firewall, FirewallError
 from .keyring import Sealed
 
@@ -52,8 +53,8 @@ def sign_http(caller: str, key: bytes, method: str, path: str, body: bytes, purp
     nonce = nonce or secrets.token_hex(16)
     d = "1" if detokenize else "0"
     sig = hmac.new(bytes(key), _canon(method, path, caller, purpose, d, ts, nonce, body), hashlib.sha256).hexdigest()
-    return {"X-Bulla-Caller": caller, "X-Bulla-Purpose": purpose, "X-Bulla-Detokenize": d,
-            "X-Bulla-Ts": str(ts), "X-Bulla-Nonce": nonce, "X-Bulla-Signature": sig,
+    return {"X-Huddlekey-Caller": caller, "X-Huddlekey-Purpose": purpose, "X-Huddlekey-Detokenize": d,
+            "X-Huddlekey-Ts": str(ts), "X-Huddlekey-Nonce": nonce, "X-Huddlekey-Signature": sig,
             "Content-Type": "application/json"}
 
 
@@ -69,12 +70,12 @@ class Gateway:
         self.metrics = fw.b.metrics
 
     def authenticate(self, method: str, path: str, headers, body: bytes) -> tuple[str, str, bool]:
-        h = {k.lower(): v for k, v in headers.items()}
+        h = gateway_headers({k.lower(): v for k, v in headers.items()})
         try:
-            caller, purpose, d = h["x-bulla-caller"], h["x-bulla-purpose"], h.get("x-bulla-detokenize", "0")
-            ts, nonce, sig = int(h["x-bulla-ts"]), h["x-bulla-nonce"], h["x-bulla-signature"]
+            caller, purpose, d = h["x-huddlekey-caller"], h["x-huddlekey-purpose"], h.get("x-huddlekey-detokenize", "0")
+            ts, nonce, sig = int(h["x-huddlekey-ts"]), h["x-huddlekey-nonce"], h["x-huddlekey-signature"]
         except (KeyError, ValueError):
-            raise PermissionError("missing or malformed X-Bulla-* headers") from None
+            raise PermissionError("missing or malformed X-Huddlekey-* headers") from None
         c = self.fw.b.keyring.caller(caller)
         if c is None or d not in ("0", "1") or len(nonce) < 16:
             raise PermissionError("unknown caller or bad header values")
@@ -110,9 +111,9 @@ class Gateway:
         t0 = time.perf_counter()
         code, out = self._handle(method, path, headers, body)
         route = path if path in ROUTES else "other"
-        self.metrics.inc("bulla_http_requests_total", route, str(code))
+        self.metrics.inc("huddlekey_http_requests_total", route, str(code))
         if route.startswith("/v1/"):
-            self.metrics.observe("bulla_http_request_seconds", time.perf_counter() - t0, route)
+            self.metrics.observe("huddlekey_http_request_seconds", time.perf_counter() - t0, route)
         return code, out
 
     def _handle(self, method: str, path: str, headers, body: bytes) -> tuple[int, dict | str]:
@@ -169,7 +170,7 @@ class Gateway:
 
 def make_server(gw: Gateway, host: str = "127.0.0.1", port: int = 8088) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "bulla-gateway"
+        server_version = "huddlekey-gateway"
         sys_version = ""
 
         def _go(self):

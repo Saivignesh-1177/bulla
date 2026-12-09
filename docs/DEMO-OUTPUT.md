@@ -1,14 +1,14 @@
-# BULLA demo output
+# Huddlekey demo output
 
-The full output of `python -m bulla demo`, kept as published with each phase. The animated recording in the README is a newer run of the same command; the tokens, fingerprints and timings differ between runs, the checks do not. CI runs the demo on every push and fails if any check fails.
+The full output of `python -m huddlekey demo`, kept as published with each phase. The animated recording in the README is a newer run of the same command; the tokens, fingerprints and timings differ between runs, the checks do not. CI runs the demo on every push and fails if any check fails.
 
-`python -m bulla demo`, run on 2026-12-07 (Part D added with Phase 4). Part A is the Phase 1 tamper demo, now running on a custody that was initialized and unsealed first:
+`python -m huddlekey demo`, run on 2026-12-07 (Part D added with Phase 4). Part A is the Phase 1 tamper demo, now running on a custody that was initialized and unsealed first:
 
 <details>
 <summary>Part A (Phase 1 tamper demo)</summary>
 
 ```
-BULLA demo  (home: a temporary directory)
+Huddlekey demo  (home: a temporary directory)
 
 Part A: Phase 1 tamper demo (custody 3-of-5 initialized and unsealed first)
 
@@ -232,9 +232,9 @@ Part D: Phase 4, bring your own KMS, group commit, obfuscated values, service en
 [29] Auto-unseal through OpenBao Transit (local stand-in on loopback)
   unsealed with no shares in 30.8 ms, mode=kms
   PASS  provider alone unseals (auto mode)
-  PASS  the unseal names the provider in KHIPU  [vault-transit:bulla-kdk]
+  PASS  the unseal names the provider in KHIPU  [vault-transit:huddlekey-kdk]
 
-[30] The KMS revokes BULLA's access (token rotated)
+[30] The KMS revokes Huddlekey's access (token rotated)
   PASS  revoked KMS access stops the unseal  [auto-unseal failed: key provider could not open the keyring: vault-tra]
   PASS  the failed auto-unseal is signed into KHIPU at the next unseal (3 custodian shares)
 
@@ -263,9 +263,9 @@ Part D: Phase 4, bring your own KMS, group commit, obfuscated values, service en
   PASS  versions, IPs, dates, counts in prose and 'look at example dot com' are left alone  [0 flagged]
 
 [35] Service endpoints: health, readiness, metrics
-  bulla_http_requests_total{path="/readyz",code="200"} 1
-  bulla_http_requests_total{path="/v1/redact",code="200"} 1
-  bulla_policy_decisions_total{effect="allow",rule="S1-settlement"} 1
+  huddlekey_http_requests_total{path="/readyz",code="200"} 1
+  huddlekey_http_requests_total{path="/v1/redact",code="200"} 1
+  huddlekey_policy_decisions_total{effect="allow",rule="S1-settlement"} 1
   PASS  ready while unsealed; metrics carry counts, never values
   PASS  sealed: not ready (no traffic), still alive
 

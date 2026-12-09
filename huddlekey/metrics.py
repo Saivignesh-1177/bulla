@@ -1,6 +1,6 @@
 """Phase 4: counters and latency histograms in the Prometheus text format.
 
-Stdlib only, thread safe, one registry per Bulla instance. Labels are kept to
+Stdlib only, thread safe, one registry per Huddlekey instance. Labels are kept to
 bounded sets (operation, outcome, HTTP path and status, policy effect and rule
 id from the pinned policy), never tokens, tenants' values or callers' input.
 """
@@ -31,15 +31,15 @@ class Metrics:
         self._counters: dict[str, dict[tuple, float]] = {}
         self._gauges: dict[str, object] = {}
         self._hist: dict[str, tuple[tuple, dict[tuple, list]]] = {}
-        self.counter("bulla_tokenize_total", "Tokenize calls by mode and outcome.", ("mode", "outcome"))
-        self.counter("bulla_detokenize_total", "Detokenize calls by outcome.", ("outcome",))
-        self.counter("bulla_policy_decisions_total", "KAUTILYA decisions by effect and rule id.",
+        self.counter("huddlekey_tokenize_total", "Tokenize calls by mode and outcome.", ("mode", "outcome"))
+        self.counter("huddlekey_detokenize_total", "Detokenize calls by outcome.", ("outcome",))
+        self.counter("huddlekey_policy_decisions_total", "KAUTILYA decisions by effect and rule id.",
                      ("effect", "rule"))
-        self.counter("bulla_http_requests_total", "Gateway HTTP requests by path and status.", ("path", "code"))
-        self.histogram("bulla_http_request_seconds", "Gateway request latency.", ("path",))
-        self.histogram("bulla_op_seconds", "Tokenize, detokenize and redact latency, durable.", ("op",))
-        self.histogram("bulla_ledger_batch_entries", "Entries per KHIPU group commit.", (), BATCH_BUCKETS)
-        self.histogram("bulla_ledger_commit_seconds", "Time to make one KHIPU batch durable.", ())
+        self.counter("huddlekey_http_requests_total", "Gateway HTTP requests by path and status.", ("path", "code"))
+        self.histogram("huddlekey_http_request_seconds", "Gateway request latency.", ("path",))
+        self.histogram("huddlekey_op_seconds", "Tokenize, detokenize and redact latency, durable.", ("op",))
+        self.histogram("huddlekey_ledger_batch_entries", "Entries per KHIPU group commit.", (), BATCH_BUCKETS)
+        self.histogram("huddlekey_ledger_commit_seconds", "Time to make one KHIPU batch durable.", ())
 
     # --- registration --------------------------------------------------------
     def counter(self, name: str, help_: str, labels: tuple = ()) -> None:

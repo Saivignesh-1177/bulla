@@ -1,19 +1,19 @@
-# Minimal BULLA deployment: one replica (KHIPU has a single writer), restricted
+# Minimal Huddlekey deployment: one replica (KHIPU has a single writer), restricted
 # Pod Security, default-deny network policy, auto-unseal through OpenBao Transit.
 # Not applied to a cluster in this repo; checked by tests/test_ops.py.
 #
 # Before applying:
 #   1. Run the init ceremony somewhere else with the same provider, e.g.
-#        bulla --kms vault-transit --kms-key bulla-kdk --kms-addr https://openbao... init --kms-mode auto
+#        huddlekey --kms vault-transit --kms-key huddlekey-kdk --kms-addr https://openbao... init --kms-mode auto
 #      hand out the shares, and copy only keyring.sealed, custody.json, policy.json,
-#      firewall.json and the ledger into the bulla-state volume.
+#      firewall.json and the ledger into the huddlekey-state volume.
 #   2. Create the token Secret (prefer a short-lived token from an OpenBao agent
 #      or the Kubernetes auth method; a static token is the simplest thing that works).
 #   3. Replace the image reference with your registry and digest.
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: bulla
+  name: huddlekey
   labels:
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
@@ -23,15 +23,15 @@ metadata:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: bulla
-  namespace: bulla
+  name: huddlekey
+  namespace: huddlekey
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: bulla-state
-  namespace: bulla
+  name: huddlekey-state
+  namespace: huddlekey
 spec:
   accessModes: ["ReadWriteOnce"]
   resources:
@@ -41,23 +41,23 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: bulla
-  namespace: bulla
+  name: huddlekey
+  namespace: huddlekey
   labels:
-    app.kubernetes.io/name: bulla
+    app.kubernetes.io/name: huddlekey
 spec:
   replicas: 1                     # one ledger writer; do not scale out
   strategy:
     type: Recreate                # never two pods on the same ledger, even during a rollout
   selector:
     matchLabels:
-      app.kubernetes.io/name: bulla
+      app.kubernetes.io/name: huddlekey
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: bulla
+        app.kubernetes.io/name: huddlekey
     spec:
-      serviceAccountName: bulla
+      serviceAccountName: huddlekey
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
       securityContext:
@@ -68,26 +68,26 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: bulla
-          image: ghcr.io/example/bulla@sha256:0000000000000000000000000000000000000000000000000000000000000000  # replace
+        - name: huddlekey
+          image: ghcr.io/example/huddlekey@sha256:0000000000000000000000000000000000000000000000000000000000000000  # replace
           imagePullPolicy: IfNotPresent
           args: ["serve", "--host", "0.0.0.0", "--port", "8088"]
           ports:
             - name: http
               containerPort: 8088
           env:
-            - name: BULLA_HOME
-              value: /var/lib/bulla
-            - name: BULLA_KMS
+            - name: HUDDLEKEY_HOME
+              value: /var/lib/huddlekey
+            - name: HUDDLEKEY_KMS
               value: vault-transit
-            - name: BULLA_KMS_KEY
-              value: bulla-kdk
+            - name: HUDDLEKEY_KMS_KEY
+              value: huddlekey-kdk
             - name: VAULT_ADDR
               value: https://openbao.openbao.svc:8200
             - name: VAULT_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: bulla-openbao-token
+                  name: huddlekey-openbao-token
                   key: token
           securityContext:
             allowPrivilegeEscalation: false
@@ -122,13 +122,13 @@ spec:
               memory: 512Mi
           volumeMounts:
             - name: state
-              mountPath: /var/lib/bulla
+              mountPath: /var/lib/huddlekey
             - name: tmp
               mountPath: /tmp
       volumes:
         - name: state
           persistentVolumeClaim:
-            claimName: bulla-state
+            claimName: huddlekey-state
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
@@ -136,32 +136,32 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: bulla
-  namespace: bulla
+  name: huddlekey
+  namespace: huddlekey
 spec:
   selector:
-    app.kubernetes.io/name: bulla
+    app.kubernetes.io/name: huddlekey
   ports:
     - name: http
       port: 8088
       targetPort: http
 ---
-# Default deny both ways, then open only what BULLA needs.
+# Default deny both ways, then open only what Huddlekey needs.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: bulla
-  namespace: bulla
+  name: huddlekey
+  namespace: huddlekey
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: bulla
+      app.kubernetes.io/name: huddlekey
   policyTypes: ["Ingress", "Egress"]
   ingress:
     - from:                       # callers: namespaces that opt in with a label
         - namespaceSelector:
             matchLabels:
-              bulla.io/client: "true"
+              huddlekey.io/client: "true"
         - namespaceSelector:      # Prometheus scrapes /metrics on the same port
             matchLabels:
               kubernetes.io/metadata.name: monitoring
