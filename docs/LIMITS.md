@@ -1,4 +1,4 @@
-# What BULLA does not protect against
+# What Huddlekey does not protect against
 
 I would rather list these than have a reviewer find them. They are grouped by the phase that introduced them; later phases change some of them, and each section says which.
 
@@ -13,7 +13,7 @@ I would rather list these than have a reviewer find them:
 - **The failed-attempt queue is an unsigned file.** Someone with disk access can delete it before the next unseal.
 - **Break-glass expiry is a software control.** It is checked on each key use. Code running inside the process can copy keys before the window closes.
 - **The gate holds every caller's HMAC key.** Compromise of the unsealed gate allows caller impersonation. Ed25519 client keys would remove that.
-- **`Bulla.detokenize` is an in-process library call and does not go through KAUTILYA.** The CLI only reaches detokenize through the gate. A service layer would expose only the gate.
+- **`Huddlekey.detokenize` is an in-process library call and does not go through KAUTILYA.** The CLI only reaches detokenize through the gate. A service layer would expose only the gate.
 - **Time trusts the local clock.** Freshness, time windows, rate windows and break-glass expiry all use it.
 - **Purpose is caller-asserted.** It is signed and logged, not verified.
 - **No masking yet.** An allowed request returns full values. Partial reveal (last four digits) belongs in the policy as a rule property.
@@ -39,12 +39,12 @@ I would rather list these than have a reviewer find them:
 
 ## What Phase 4 does not protect against
 
-Two Phase 3 limits changed: the gateway now serves concurrent requests, and the obfuscation numbers in [DESIGN.md](DESIGN.md#obfuscated-values-bullanormalizepy) replace the 151/156. The rest of the Phase 2 and Phase 3 lists still apply. New ones:
+Two Phase 3 limits changed: the gateway now serves concurrent requests, and the obfuscation numbers in [DESIGN.md](DESIGN.md#obfuscated-values-huddlekeynormalizepy) replace the 151/156. The rest of the Phase 2 and Phase 3 lists still apply. New ones:
 
 - **Auto mode makes the KMS a single point of unseal.** Anyone who can call Decrypt (or Transit decrypt, or use the HSM key) on the provider key and read `keyring.sealed` can unseal without a custodian. That is the point of auto mode, and it moves the control to the KMS key policy and its audit log. Use dual mode where that is not acceptable.
 - **Dual mode is init-only.** Moving an existing keyring to dual control needs a new KDK and a ceremony with both quorums. I have not built that (it is extension exercise 11).
 - **The Transit token is a bearer token in an environment variable,** and a PKCS#11 PIN likewise. In Kubernetes it comes from a Secret. Vault's Kubernetes auth method, so that the pod trades its service account token for a short-lived Vault token, would be better; I did not implement it.
-- **No provider was tested against the live service.** See the "What was tested against what" table in [DESIGN.md](DESIGN.md#key-providers-bullakmspy). The first real deployment of each one is also its first real test.
+- **No provider was tested against the live service.** See the "What was tested against what" table in [DESIGN.md](DESIGN.md#key-providers-huddlekeykmspy). The first real deployment of each one is also its first real test.
 - **Metrics and health are unauthenticated and on the API port.** They carry counts and rule ids, not values, but rule ids and request rates are still information about the deployment. The NetworkPolicy limits who can reach the port; a separate metrics port would be cleaner.
 - **Plain HTTP.** `serve` speaks HTTP; TLS is expected from a mesh or an ingress in front of it. Request signatures still protect integrity and replay, not confidentiality.
 - **One replica.** The ledger has one writer, so the manifest pins one replica with `Recreate`, and a deploy is a short outage. Scaling out needs a different ledger design.

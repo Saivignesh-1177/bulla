@@ -6,10 +6,10 @@ import shutil
 import sqlite3
 import unittest
 
-from bulla.demo import forge_rehash
-from bulla.khipu import Khipu
-from bulla.vault import VaultIntegrityError
-from tests.helpers import TempBulla
+from huddlekey.demo import forge_rehash
+from huddlekey.khipu import Khipu
+from huddlekey.vault import VaultIntegrityError
+from tests.helpers import TempHuddlekey
 
 TRIALS = 100
 SEED = 1177  # fixed so a failure is reproducible; change it to explore
@@ -18,7 +18,7 @@ SEED = 1177  # fixed so a failure is reproducible; change it to explore
 class VaultTamper(unittest.TestCase):
     def test_random_bit_flips_in_sealed_records(self):
         rng = random.Random(SEED)
-        t = TempBulla()
+        t = TempHuddlekey()
         try:
             b = t.b
             toks = [b.tokenize(f"4111{i:012d}", "acme")[0] for i in range(20)]
@@ -82,7 +82,7 @@ def _mutate(lines: list[str], rng: random.Random) -> tuple[list[str], str]:
 class LedgerTamper(unittest.TestCase):
     def test_random_ledger_tampering(self):
         rng = random.Random(SEED)
-        t = TempBulla()
+        t = TempHuddlekey()
         try:
             b = t.b
             for i in range(15):

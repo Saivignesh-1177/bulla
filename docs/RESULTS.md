@@ -1,6 +1,6 @@
-# BULLA results
+# Huddlekey results
 
-Every number here came from a run on my laptop (Intel Core i5-9300H, 8 GB RAM, SSD, Windows 11, Python 3.13.2) unless it says otherwise. The README quotes the latest run; this file keeps the full outputs, including the older Phase 2 and Phase 3 runs, for the record. Run `python -m bulla bench` and `python -m bulla eval-ai` to measure your own machine.
+Every number here came from a run on my laptop (Intel Core i5-9300H, 8 GB RAM, SSD, Windows 11, Python 3.13.2) unless it says otherwise. The README quotes the latest run; this file keeps the full outputs, including the older Phase 2 and Phase 3 runs, for the record. Run `python -m huddlekey bench` and `python -m huddlekey eval-ai` to measure your own machine.
 
 ## Rerun on 2026-12-07 for the README refresh
 
@@ -13,10 +13,10 @@ Latency did not reproduce, and I know why: the laptop was running several other 
 everything here is fsync-bound. I keep the output so nobody has to take the quiet numbers on trust, and I quote the
 quiet run in the README.
 
-`python -m bulla bench -n 1000` under load:
+`python -m huddlekey bench -n 1000` under load:
 
 ```
-BULLA bench  n=1000  fsync=on  python=3.13.2  os=Windows 11  cpu=Intel64 Family 6 Model 158 Stepping 10, GenuineIntel
+Huddlekey bench  n=1000  fsync=on  python=3.13.2  os=Windows 11  cpu=Intel64 Family 6 Model 158 Stepping 10, GenuineIntel
   unseal 3-of-5        n=50    p50=  7.688 ms  p95= 52.063 ms  p99=106.806 ms  mean= 14.669 ms   (check shares, interpolate, open keyring)
   unseal + open        n=50    p50=137.893 ms  p95=566.494 ms  p99=1610.667 ms  mean=193.055 ms   (plus open vault and ledger, log the unseal)
   tokenize vault       n=1000  p50=  8.035 ms  p95= 38.700 ms  p99=142.343 ms  mean= 15.699 ms
@@ -46,7 +46,7 @@ BULLA bench  n=1000  fsync=on  python=3.13.2  os=Windows 11  cpu=Intel64 Family 
   ledger verify after the run: ok=True entries=15635
 ```
 
-`python -m bulla eval-ai`, latency block, same run:
+`python -m huddlekey eval-ai`, latency block, same run:
 
 ```
 [5] Latency on this machine (ledger fsync off; cold = new values, so vault + ledger writes)
@@ -78,7 +78,7 @@ Same laptop, fsync on, Python 3.13.2. `cmpbench` is a script I ran against the P
 | redact cold, 2.8 KB, 64 new values, p50 | 436; 412 ms | 34.9; 25.5 ms |
 | redact cold, 8 threads, throughput | 18; 33 prompts/s | 102; 145 prompts/s |
 
-And `python -m bulla bench -n 1000` on the Phase 4 tree (the same bench as before, plus the new lines):
+And `python -m huddlekey bench -n 1000` on the Phase 4 tree (the same bench as before, plus the new lines):
 
 ```
   tokenize vault       n=1000  p50=  6.166 ms  p95=  7.487 ms  p99= 12.960 ms  mean=  6.544 ms
@@ -109,9 +109,9 @@ How I read these:
 
 ## AI firewall evaluation (Phase 3 run, this machine)
 
-These are the Phase 3 numbers as published then. The Phase 4 run on the same corpus is in [DESIGN.md, Obfuscated values](DESIGN.md#obfuscated-values-bullanormalizepy): detection, leak and injection results for standard forms are identical, and the obfuscated lines changed as shown there.
+These are the Phase 3 numbers as published then. The Phase 4 run on the same corpus is in [DESIGN.md, Obfuscated values](DESIGN.md#obfuscated-values-huddlekeynormalizepy): detection, leak and injection results for standard forms are identical, and the obfuscated lines changed as shown there.
 
-`python -m bulla eval-ai` on 2026-12-07, Python 3.13.2, Windows 11, same laptop as the latency numbers below. 400 synthetic documents from seed 1177. All values are obviously fake: card-network test PANs, the two SSNs the SSA voided after they appeared in advertising (078-05-1120 and 219-09-9999), 555-0100 to 555-0199 and UK 020 7946 0xxx phone numbers (reserved for fiction), RFC 2606 example domains, the two textbook IBANs plus generated ones with bank code `TEST`, and AWS's documented `AKIA...EXAMPLE` key shape. Out-of-range SSN shapes (9xx, 666, 000) appear only as negatives.
+`python -m huddlekey eval-ai` on 2026-12-07, Python 3.13.2, Windows 11, same laptop as the latency numbers below. 400 synthetic documents from seed 1177. All values are obviously fake: card-network test PANs, the two SSNs the SSA voided after they appeared in advertising (078-05-1120 and 219-09-9999), 555-0100 to 555-0199 and UK 020 7946 0xxx phone numbers (reserved for fiction), RFC 2606 example domains, the two textbook IBANs plus generated ones with bank code `TEST`, and AWS's documented `AKIA...EXAMPLE` key shape. Out-of-range SSN shapes (9xx, 666, 000) appear only as negatives.
 
 Detection (a prediction counts if it overlaps a labelled span of the same type):
 
@@ -184,7 +184,7 @@ How I read these numbers:
 | Policy fuzz | 1 | 10,000 random requests (random callers, wrong keys, tenants, purposes, sizes up to 150, clock skew, approvals, 3% replays, times across a week). Every allow is checked against an independent oracle written from the policy text. Result: 0 unauthorized allows. To check the fuzz itself, I planted four bypasses one at a time (skip the tenant check, the two-person check, the freshness check, the signature check) and it failed on each. |
 | CLI | 6 | Init, caller-add, policy-load, tokenize, detokenize through the gate, verify with only the public key and a pin, wrong tenant exits 3, too few shares exits 2, unseal session over stdin, FF1 small domain, demo exits 0 with no FAIL line; Phase 3: firewall-load, redact from stdin, ingest, ask with reveal, the index file holds no raw value, and a small `eval-ai` run exits 0 with 8/8 attacks blocked. |
 | Detector (Phase 3) | 12 | Luhn, SSN ranges, IBAN mod-97 and lengths; PAN formats, adjacent cards, Luhn and prefix rejections; SSN with and without keyword; email, NANP and international phones, IBAN; AWS key, contextual secrets, password heuristics, low-entropy and placeholder rejections, PEM; custom regex and dictionary entities; priority on overlap; a builtin switched off; 13 malformed configs rejected. |
-| Key providers (Phase 4) | 17 | Round trip and slot binding for every provider (a wrap moved to another slot fails); AWS request shapes, encryption context and KeyId pinning, plus botocore Stubber against the real KMS model when boto3 is installed; Azure versioned kid and other-vault refusal; Transit request shape, token header, namespace, error bodies, refusal of plain http off loopback; PKCS#11 call chain and PIN from env; live SoftHSM2 (skipped here); missing SDK gives a clear error; importing BULLA loads no cloud SDK; auto unseal round trip and ledger entry; failed auto unseal queued and signed in later; dual mode refuses shares alone and provider alone; enroll once, round trip checked; CLI init in auto mode then commands with no shares. |
+| Key providers (Phase 4) | 17 | Round trip and slot binding for every provider (a wrap moved to another slot fails); AWS request shapes, encryption context and KeyId pinning, plus botocore Stubber against the real KMS model when boto3 is installed; Azure versioned kid and other-vault refusal; Transit request shape, token header, namespace, error bodies, refusal of plain http off loopback; PKCS#11 call chain and PIN from env; live SoftHSM2 (skipped here); missing SDK gives a clear error; importing Huddlekey loads no cloud SDK; auto unseal round trip and ledger entry; failed auto unseal queued and signed in later; dual mode refuses shares alone and provider alone; enroll once, round trip checked; CLI init in auto mode then commands with no shares. |
 | Group commit (Phase 4) | 9 | No acknowledgment before an fsync covers the entry (fsync spy, 8 threads); 800 concurrent tokens round trip and survive reopen; a failed fsync or vault commit fails the batch and closes the ledger; deferred tokens are not on disk until commit; close commits staged work; a lone writer does not wait; a gate request is one commit with the decision first; concurrent gate requests cannot overspend a record budget. |
 | Normalization (Phase 4) | 6 | Each obfuscated form detected with the canonical value; off switch restores Phase 3 behaviour; hard negatives stay clean; validators still decide (Luhn-failing dotted digits, bad SSN areas); span map back to original text with zero-width and fullwidth characters; a spelled card gets the same token as the digits and never reaches the model. |
 | Ops (Phase 4) | 7 | Prometheus text format and label escaping; /healthz, /readyz and /metrics over HTTP, with decision and batch counters and no values in the output; 503 on readyz and on API calls once sealed while healthz stays 200; 16 concurrent signed requests give one token for one card and a ledger that verifies; Dockerfile pinned by digest and non-root; Kubernetes manifest restricted, non-root, read-only, all capabilities dropped, NetworkPolicy, one replica (parsed with PyYAML when present); `fips-status` reports and does not claim validation. |
@@ -195,7 +195,7 @@ How I read these numbers:
 These are the Phase 2 numbers, kept for the record. The Phase 4 before-and-after is at the top of this file.
 
 Hardware: Intel Core i5-9300H laptop, 8 GB RAM, SSD, Windows 11, Python 3.13.2.
-`python -m bulla bench -n 1000`: 1,000 test PANs per operation, single thread. Unseal is timed over 50 runs. The policy lines time 1,000 signed single-record requests each.
+`python -m huddlekey bench -n 1000`: 1,000 test PANs per operation, single thread. Unseal is timed over 50 runs. The policy lines time 1,000 signed single-record requests each.
 
 Ledger fsync on (default):
 
@@ -241,4 +241,4 @@ How I read these numbers:
 - **The policy decision itself is about 0.05 ms** p50 (signature check, replay cache, rule match, rate window). With the ledger write it is 0.25 ms p50 and 0.38 ms p99 without fsync, and 3.3 ms p50 with fsync. The fsync p99 of 19 ms is disk noise, the same tail the Phase 1 numbers showed.
 - **Signing tree heads with Ed25519 added very little.** Vault detokenize without fsync moved from 0.156 ms (Phase 1) to 0.177 ms p50. Ed25519 signing is about 50 us per append in a profile.
 - **Against the design targets** (p99 under 5 ms tokenize and under 10 ms detokenize, 2,000 ops/s per core): durable logging still missed them on this laptop in Phase 2. Phase 4 added group commit and moved the targets to the ones the market plan uses (tokenize p99 under 10 ms, detokenize p99 under 50 ms); see the Phase 3 vs Phase 4 table at the top of this file for which are met.
-- **Numbers vary by disk.** Run `python -m bulla bench` on your own machine.
+- **Numbers vary by disk.** Run `python -m huddlekey bench` on your own machine.

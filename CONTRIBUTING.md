@@ -1,13 +1,13 @@
-# Contributing to BULLA
+# Contributing to Huddlekey
 
 Thanks for looking. Small, focused changes with a test are the easiest to review. The
-[good first issues](https://github.com/Saivignesh-1177/bulla/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+[good first issues](https://github.com/Saivignesh-1177/huddlekey/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 are scoped so you can finish one in an evening.
 
 ## Setup
 
 ```bash
-git clone https://github.com/Saivignesh-1177/bulla && cd bulla
+git clone https://github.com/Saivignesh-1177/huddlekey && cd huddlekey
 python -m venv .venv
 . .venv/bin/activate                        # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt   # cryptography is the only runtime dependency
@@ -19,8 +19,8 @@ Python 3.10 or newer. Everything runs offline.
 
 ```bash
 python -m unittest discover -s tests -t .   # the full suite, no network
-python -m bulla demo                        # attack demo, exits non-zero if any check fails
-python -m bulla eval-ai --docs 200 --runs 100
+python -m huddlekey demo                        # attack demo, exits non-zero if any check fails
+python -m huddlekey eval-ai --docs 200 --runs 100
 ```
 
 The optional key provider SDKs (boto3, the Azure SDKs, python-pkcs11) are only needed for the
@@ -31,7 +31,7 @@ python -m pip install -r requirements-kms.txt
 python -m unittest tests.test_kms -v
 ```
 
-Without them those tests skip. The SoftHSM2 test runs only when `BULLA_TEST_PKCS11_LIB` points at a
+Without them those tests skip. The SoftHSM2 test runs only when `HUDDLEKEY_TEST_PKCS11_LIB` points at a
 PKCS#11 library. CI runs the suite, the demo and the eval on Python 3.10 and 3.12, and the KMS shape
 tests in a separate job.
 
@@ -50,8 +50,8 @@ tests in a separate job.
 
 ## Reporting bugs and security problems
 
-Bugs and feature ideas go in [GitHub issues](https://github.com/Saivignesh-1177/bulla/issues/new/choose).
-Questions and design discussion go in [Discussions](https://github.com/Saivignesh-1177/bulla/discussions).
+Bugs and feature ideas go in [GitHub issues](https://github.com/Saivignesh-1177/huddlekey/issues/new/choose).
+Questions and design discussion go in [Discussions](https://github.com/Saivignesh-1177/huddlekey/discussions).
 Security problems go through private reporting, see [SECURITY.md](SECURITY.md).
 
 ## Code of conduct

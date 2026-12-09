@@ -4,59 +4,59 @@ A guided tour for someone reading the code for the first time, or preparing to t
 
 ## File tour, in reading order
 
-0. **`bulla/shamir.py`** (about 100 lines, no dependencies). GF(2^8) tables, `split` (one random polynomial per secret byte) and `combine` (Lagrange at x = 0). Read the module docstring for what it does not do: integrity.
-1. **`bulla/merkle.py`** (about 140 lines). Start here, because it has no dependencies.
+0. **`huddlekey/shamir.py`** (about 100 lines, no dependencies). GF(2^8) tables, `split` (one random polynomial per secret byte) and `combine` (Lagrange at x = 0). Read the module docstring for what it does not do: integrity.
+1. **`huddlekey/merkle.py`** (about 140 lines). Start here, because it has no dependencies.
    - `leaf_hash` and `node_hash` use the RFC 6962 domain-separation prefixes.
    - `Frontier` keeps one hash per perfect subtree, so appending to the log never rescans it.
    - `inclusion_proof` and `consistency_proof` are the recursive RFC 6962 definitions.
    - The two `verify_*` functions are the iterative RFC 9162 algorithms.
-2. **`bulla/ff1.py`**. FF1 from SP 800-38G:
+2. **`huddlekey/ff1.py`**. FF1 from SP 800-38G:
    - `_setup` builds P and computes `b` without floats.
    - `_round_y` is the Feistel round function (CBC-MAC PRF, then extend with ECB to `d` bytes).
    - `encrypt_digits` and `decrypt_digits` are the ten rounds.
    - The domain floor check is in `_check`.
-3. **`bulla/keyring.py`**: the unsealed keyring, in memory only.
+3. **`huddlekey/keyring.py`**: the unsealed keyring, in memory only.
    - `open_sealed` is the whole unseal path after interpolation: unwrap the KDK, decrypt the body.
    - versioned KEKs, `rotate` and `retire`, the HKDF-derived FF1 key per tenant and version
    - the commitment key, the Ed25519 ledger key (`sign_head`), caller API keys, the pinned policy hash
    - `wipe` and `_live`: seal, and the break-glass expiry check on every key use
-4. **`bulla/vault.py`**:
+4. **`huddlekey/vault.py`**:
    - `data_aad` and `wrap_aad` are the security core of the vault. Read them first.
    - `seal` and `open_record` are the envelope.
    - `rewrap` is key rotation.
-5. **`bulla/khipu.py`**:
+5. **`huddlekey/khipu.py`**:
    - `append` writes one entry and updates the head.
    - `verify` is the auditor.
    - `check_receipt` is the client's half of the record.
-6. **`bulla/hufu.py`**:
+6. **`huddlekey/hufu.py`**:
    - `init` deals two share sets (custody 3-of-5, recovery 4-of-5) and writes the public manifest.
    - `check_shares` is where a bad share gets its name. Read the order of the checks.
    - `unseal` interpolates into a bytearray, checks the key check value, opens the keyring and zeroes the root.
-7. **`bulla/core.py`**: glue.
-   - `Bulla.init`, `Bulla.open` and `seal` are the custody lifecycle. `open` signs queued failed attempts into the ledger and writes the break-glass entry before returning.
+7. **`huddlekey/core.py`**: glue.
+   - `Huddlekey.init`, `Huddlekey.open` and `seal` are the custody lifecycle. `open` signs queued failed attempts into the ledger and writes the break-glass entry before returning.
    - `detokenize` logs failures before re-raising them, and refuses FF1 tokens it never issued.
-8. **`bulla/kautilya.py`**:
+8. **`huddlekey/kautilya.py`**:
    - `parse_policy` rejects anything it does not understand.
    - `make_request` and `approve` are the client side.
    - `Gate.decide` is the whole policy: read it top to bottom, the order of the checks is the semantics.
    - `Gate._seed_state` rebuilds replay and rate state from the ledger.
-9. **`bulla/demo.py`** and **`bulla/demo_phase2.py`**: the scripted attacks. `forge_rehash` is what an attacker without keys can do; step 18 is what an attacker with their own key can do.
+9. **`huddlekey/demo.py`** and **`huddlekey/demo_phase2.py`**: the scripted attacks. `forge_rehash` is what an attacker without keys can do; step 18 is what an attacker with their own key can do.
 10. **`tests/test_tamper.py`**, **`tests/test_hufu.py`**, **`tests/test_kautilya.py`**: the 100/100 trials, the custody attacks, and the 10,000-request policy fuzz with its oracle.
-11. **`bulla/detect.py`** (Phase 3): the module docstring lists every type and its rule. Read `scan` (candidates, then priority and length decide overlaps), `_pan` (digit runs split at group boundaries), then `parse_config`, which rejects unknown keys the way the policy parser does.
-12. **`bulla/firewall.py`**:
+11. **`huddlekey/detect.py`** (Phase 3): the module docstring lists every type and its rule. Read `scan` (candidates, then priority and length decide overlaps), `_pan` (digit runs split at group boundaries), then `parse_config`, which rejects unknown keys the way the policy parser does.
+12. **`huddlekey/firewall.py`**:
     - `redact`: mask tokens already issued, scan, `_sweep` for other copies of found values, then `_replace` (reuse by commitment, or mint).
     - `find_tokens`: the only way text becomes a token again. A string counts only if the ledger shows it was issued to this tenant, and its type comes from the ledger class.
     - `reveal`: builds and signs the KAUTILYA request for the caller, one per class, all or nothing within a class.
     - `chat` and `tool_call`: the two outbound paths. Note that `chat` never reveals tool-call arguments.
     - `MockLLM`: the gullible model the eval and demo attack with.
-13. **`bulla/gateway.py`**: `sign_http` and `Gateway.authenticate` (what is inside the signature), then `handle`.
-14. **`bulla/rag.py`** and **`bulla/evalai.py`**: ingest and ask; the corpus generator, the metrics, and the eight injection cases.
-15. **`bulla/kms.py`** (Phase 4): read the module docstring, then `KeyProvider.wrap` and `unwrap` (the shared envelope: a random key goes to the provider, the KDK never does). Each provider is then about 40 lines: the exact call it makes and how its errors are mapped. `from_options` explains why endpoints never come from `keyring.sealed`.
-16. **`bulla/keyring.py`** again: `open_sealed` now has three paths (shares, provider alone, shares plus provider), and `kms_wrap` and `dual_wrap` say when each can be created. Then `hufu.init` and `hufu.unseal_auto`.
-17. **`bulla/khipu.py`** again: `stage`, `sync` and `_commit_batch` are the group commit. Read `sync` for the leader election and the bounded wait, and `_commit_batch` for the order: flush the buffer, start the vault commit, fsync, wait for both, sign one head, then wake the waiters. `vault.py` `stage` and `flush` are the other half.
-18. **`bulla/normalize.py`** and `Detector._scan_normalized`: the rewrites, the span map back to the original text, and the windows that keep the second scan cheap.
-19. **`bulla/metrics.py`**, `Gateway.readiness` and `handle`, the `serve` command in `cli.py`, then `Dockerfile` and `deploy/kubernetes/bulla.yaml`.
-20. **`tests/fakes.py`** and **`bulla/devtransit.py`**: what "mocked" means for each provider, so you can judge how close the fakes are to the real services.
+13. **`huddlekey/gateway.py`**: `sign_http` and `Gateway.authenticate` (what is inside the signature), then `handle`.
+14. **`huddlekey/rag.py`** and **`huddlekey/evalai.py`**: ingest and ask; the corpus generator, the metrics, and the eight injection cases.
+15. **`huddlekey/kms.py`** (Phase 4): read the module docstring, then `KeyProvider.wrap` and `unwrap` (the shared envelope: a random key goes to the provider, the KDK never does). Each provider is then about 40 lines: the exact call it makes and how its errors are mapped. `from_options` explains why endpoints never come from `keyring.sealed`.
+16. **`huddlekey/keyring.py`** again: `open_sealed` now has three paths (shares, provider alone, shares plus provider), and `kms_wrap` and `dual_wrap` say when each can be created. Then `hufu.init` and `hufu.unseal_auto`.
+17. **`huddlekey/khipu.py`** again: `stage`, `sync` and `_commit_batch` are the group commit. Read `sync` for the leader election and the bounded wait, and `_commit_batch` for the order: flush the buffer, start the vault commit, fsync, wait for both, sign one head, then wake the waiters. `vault.py` `stage` and `flush` are the other half.
+18. **`huddlekey/normalize.py`** and `Detector._scan_normalized`: the rewrites, the span map back to the original text, and the windows that keep the second scan cheap.
+19. **`huddlekey/metrics.py`**, `Gateway.readiness` and `handle`, the `serve` command in `cli.py`, then `Dockerfile` and `deploy/kubernetes/huddlekey.yaml`.
+20. **`tests/fakes.py`** and **`huddlekey/devtransit.py`**: what "mocked" means for each provider, so you can judge how close the fakes are to the real services.
 
 ## Likely interview questions
 
@@ -111,7 +111,7 @@ Shamir itself does not notice: interpolation with a wrong share just gives a wro
 It is a separate share set with a strictly higher quorum (4-of-5 versus 3-of-5, enforced at init), and it requires a written reason. The `breakglass` entry is signed into KHIPU before the keys are returned to the caller, and if that write fails the keyring is wiped. The session expires on its own after 15 minutes by default. The point is that the emergency path is more expensive and louder than the normal one, the way the hufu tally had a beacon-fire exception that everyone could see.
 
 **10. Why Ed25519 for the tree head when you already had an HMAC?**
-With an HMAC, every verifier holds the forging key. With a signature, `bulla verify` needs only the public key and takes no shares, so auditors can verify without being able to write. The cost is about 50 us per append. The new risk is key substitution, which the genesis entry, the pinned fingerprint and earlier tree heads cover.
+With an HMAC, every verifier holds the forging key. With a signature, `huddlekey verify` needs only the public key and takes no shares, so auditors can verify without being able to write. The cost is about 50 us per append. The new risk is key substitution, which the genesis entry, the pinned fingerprint and earlier tree heads cover.
 
 ### Phase 2: KAUTILYA
 
@@ -165,7 +165,7 @@ ML NER behind the same `Detector` interface for names and addresses; streaming w
 ### Phase 4: KMS, performance, obfuscation, ops
 
 **26. What does "bring your own KMS" actually put in the KMS?**
-One random 32-byte key per wrap, never the KDK and never data. BULLA encrypts the KDK locally with AES-256-GCM under that random key, with the slot's AAD (which wrap, which set id), and asks the provider to wrap the random key. So the provider is in the unseal path, but it never sees the keyring, the KEKs or a single value, and the binding to the slot does not depend on whether the provider supports context. AWS gets an encryption context anyway, so CloudTrail shows which slot was opened.
+One random 32-byte key per wrap, never the KDK and never data. Huddlekey encrypts the KDK locally with AES-256-GCM under that random key, with the slot's AAD (which wrap, which set id), and asks the provider to wrap the random key. So the provider is in the unseal path, but it never sees the keyring, the KEKs or a single value, and the binding to the slot does not depend on whether the provider supports context. AWS gets an encryption context anyway, so CloudTrail shows which slot was opened.
 
 **27. Auto mode means the KMS alone can unseal. Did you just undo Phase 2?**
 For that path, yes, and I say so. Auto mode trades "three custodians must show up" for "whoever controls this KMS key's Decrypt permission can unseal", which is what Vault and OpenBao auto-unseal also trade. It is what a pod restart needs. If that is not acceptable, dual mode puts the custody wrap itself behind the provider, so a normal unseal needs the share quorum and the KMS. The recovery set stays independent in both modes, so a lost cloud account or a dead HSM is a break-glass event, not data loss.
@@ -192,14 +192,14 @@ It never decides anything. It only rewrites shapes (spelled digits, dotted group
 You should believe it less than the number suggests: I wrote it after seeing what Phase 3 missed, so it is not held out. What I think is worth reading are the misses that remain (13-digit cards whose last group has one digit, look-alike letters when they outnumber the real digits, an SSN with no keyword) and the dotted "cards" in the Phase 3 corpus that fail Luhn, which the pass correctly does not catch even though the old label calls them cards.
 
 **35. Why is readiness separate from liveness?**
-A sealed BULLA is healthy but useless: the process is fine, it just cannot decrypt or sign. Liveness says "do not kill me"; readiness says "do not send me traffic". If readiness failed liveness too, Kubernetes would restart a pod that is waiting for custodians, forever. With auto-unseal, a restart is exactly how it recovers, so that choice is per deployment.
+A sealed Huddlekey is healthy but useless: the process is fine, it just cannot decrypt or sign. Liveness says "do not kill me"; readiness says "do not send me traffic". If readiness failed liveness too, Kubernetes would restart a pod that is waiting for custodians, forever. With auto-unseal, a restart is exactly how it recovers, so that choice is per deployment.
 
 **36. Why one replica and `Recreate`?**
 The ledger has one writer. Two pods on the same volume would fork it, and a rolling update briefly runs two pods. One replica with Recreate means a short gap during deploys. Scaling out needs a ledger that can take writes from several nodes (a sequencer, or per-node logs merged under one tree), which is a different design.
 
 ## Extension exercises
 
-1. **Group commit, measured on your disk.** Run `python -m bulla bench` on two different machines (an NVMe laptop and a cloud VM with network storage). Plot mean batch size against threads. Where does throughput stop scaling, and is it the fsync, the GIL, or the ledger lock?
+1. **Group commit, measured on your disk.** Run `python -m huddlekey bench` on two different machines (an NVMe laptop and a cloud VM with network storage). Plot mean batch size against threads. Where does throughput stop scaling, and is it the fsync, the GIL, or the ledger lock?
 2. **Keyed-HMAC join tokens.** Add a third mode that returns `HMAC(tenant_join_key, value)`, so analytics can join on PAN without detokenizing. Things to decide:
    - Should this mode be allowed to detokenize at all? (It should not.)
    - How should it be versioned?

@@ -7,8 +7,8 @@ import random
 import unittest
 from pathlib import Path
 
-from bulla.kautilya import Gate, PolicyError, approve, make_request, parse_policy
-from tests.helpers import TempBulla
+from huddlekey.kautilya import Gate, PolicyError, approve, make_request, parse_policy
+from tests.helpers import TempHuddlekey
 
 POLICY = Path(__file__).resolve().parent.parent / "examples" / "policy.json"
 WED_NOON = float(calendar.timegm((2026, 12, 9, 12, 0, 0)))
@@ -21,7 +21,7 @@ CALLERS = [("support-1", "support", "acme"), ("settle-1", "settlement", "acme"),
 class GateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.t = TempBulla()
+        cls.t = TempHuddlekey()
         b = cls.t.b
         b.load_policy(POLICY)
         cls.keys = {cid: b.add_caller(cid, role, ten) for cid, role, ten in CALLERS}
@@ -175,7 +175,7 @@ class GateTests(unittest.TestCase):
 
 class NoPolicy(unittest.TestCase):
     def test_without_a_pinned_policy_everything_is_denied(self):
-        t = TempBulla()
+        t = TempHuddlekey()
         try:
             key = t.b.add_caller("support-1", "support", "acme")
             tok = t.b.tokenize("4111111111111111", "acme", cls="pan")[0]
@@ -223,7 +223,7 @@ class Fuzz(unittest.TestCase):
 
     def test_no_unauthorized_allow(self):
         rng = random.Random(self.SEED)
-        t = TempBulla()
+        t = TempHuddlekey()
         try:
             b = t.b
             b.load_policy(POLICY)
@@ -274,7 +274,7 @@ class Fuzz(unittest.TestCase):
     def _oracle(self, req, keys, roles, cls_of, now):
         import hashlib
         import hmac as _h
-        from bulla.kautilya import REQ_DOMAIN, _body, _canon
+        from huddlekey.kautilya import REQ_DOMAIN, _body, _canon
         cid = req["caller"]
         if cid not in keys:
             return "unknown caller"

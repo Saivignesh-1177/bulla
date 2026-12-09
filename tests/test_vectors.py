@@ -5,8 +5,8 @@ import unittest
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-import bulla
-from bulla.ff1 import FF1, FF1Error
+import huddlekey
+from huddlekey.ff1 import FF1, FF1Error
 
 K128 = bytes.fromhex("2B7E151628AED2A6ABF7158809CF4F3C")
 K192 = bytes.fromhex("2B7E151628AED2A6ABF7158809CF4F3CEF4359D8D580AA4F")
@@ -77,7 +77,7 @@ class FF1Vectors(unittest.TestCase):
 
     def test_no_ff3_anywhere(self):
         import pkgutil
-        names = [m.name for m in pkgutil.iter_modules(bulla.__path__)]
+        names = [m.name for m in pkgutil.iter_modules(huddlekey.__path__)]
         self.assertFalse(any("ff3" in n for n in names))
 
 

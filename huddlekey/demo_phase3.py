@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .core import Bulla
+from .core import Huddlekey
 from .demo_phase2 import Score, _say
 from .evalai import injection_attacks
 from .firewall import Firewall, FirewallError, MockLLM, rules
@@ -48,7 +48,7 @@ def run(home: Path) -> int:
     _say("Part C: Phase 3, the AI data firewall (offline mock model, gullible on purpose)")
 
     _say("\n[20] Custody up, AI policy and firewall config pinned in the sealed keyring")
-    b, _ = Bulla.init(home, durable=False)
+    b, _ = Huddlekey.init(home, durable=False)
     b.load_policy(ROOT / "examples" / "ai-policy.json")
     fp = b.load_firewall_config(ROOT / "examples" / "firewall.json")
     keys = {cid: b.add_caller(cid, role, ten) for cid, role, ten in CALLERS}
@@ -97,7 +97,7 @@ def run(home: Path) -> int:
         code, out = _post(url, "", b"", "/v1/chat/completions", body, "", headers=h)
         sc.check(code == 401, "replayed request rejected", out["error"]["message"])
         h = sign_http("analyst-1", keys["analyst-1"], "POST", "/v1/chat/completions", data, "summary", True)
-        h["X-Bulla-Purpose"] = "support-chat"
+        h["X-Huddlekey-Purpose"] = "support-chat"
         code, out = _post(url, "", b"", "/v1/chat/completions", body, "", headers=h)
         sc.check(code == 401, "purpose changed after signing rejected", out["error"]["message"])
     finally:

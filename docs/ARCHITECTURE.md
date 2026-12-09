@@ -1,10 +1,10 @@
-# BULLA architecture
+# Huddlekey architecture
 
 This page is the map: what the parts are, how a request moves through them, and which file holds what. The
 reasons behind each choice are in [DESIGN.md](DESIGN.md); a reading order for the code, with the functions to
 read first in each file, is in [WALKTHROUGH.md](WALKTHROUGH.md).
 
-![Figure: one record through bulla/vault.py, the hufu keyring and the khipu ledger](architecture.svg)
+![Figure: one record through huddlekey/vault.py, the hufu keyring and the khipu ledger](architecture.svg)
 
 ## Components and trust boundaries
 
@@ -15,7 +15,7 @@ flowchart TB
     app[Apps and services<br/>HMAC-signed requests]
     agent[LLM apps and agents]
   end
-  subgraph proc[BULLA process, unsealed]
+  subgraph proc[Huddlekey process, unsealed]
     gw[gateway.py<br/>/v1/chat/completions, /v1/redact, /v1/tool-call]
     fw[firewall.py<br/>redact, sweep, reveal, tool guard]
     det[detect.py + normalize.py<br/>regex, validators, span map]
@@ -61,7 +61,7 @@ What crosses each boundary:
   KEK, commitment key and signing key in raw, base64 and hex.
 - **To the model and the index:** typed tokens such as `[PAN_tok_...]`, labelled secret redactions, or FF1 digits
   where the config asks for format preservation.
-- **To the auditor:** the ledger and the public key. `bulla verify --pin FP` needs no shares.
+- **To the auditor:** the ledger and the public key. `huddlekey verify --pin FP` needs no shares.
 
 ## A detokenize request, step by step
 
@@ -91,7 +91,7 @@ provider.
 ## File layout
 
 ```
-bulla/
+huddlekey/
   core.py         token core: init/open/seal, vault and FF1 modes, commitments, ledger calls
   shamir.py       Shamir secret sharing over GF(2^8)
   hufu.py         custody: share sets, commitments, quorum unseal, break-glass
@@ -121,9 +121,9 @@ examples/ai-policy.json   Phase 3 sample policy (tools, reveal)
 examples/firewall.json    Phase 3 sample firewall config (MRN, code names)
 requirements-kms.txt      Phase 4 optional SDKs (boto3, azure-keyvault-keys, azure-identity, python-pkcs11)
 Dockerfile, .dockerignore Phase 4 non-root image, base pinned by digest
-deploy/kubernetes/bulla.yaml  Phase 4 namespace, Deployment, Service, NetworkPolicy (restricted Pod Security)
-tests/            166 unittest tests (fakes.py holds the KMS fakes)
+deploy/kubernetes/huddlekey.yaml  Phase 4 namespace, Deployment, Service, NetworkPolicy (restricted Pod Security)
+tests/            172 unittest tests (fakes.py holds the KMS fakes)
 docs/WALKTHROUGH.md
 ```
 
-All sample data is public test data: card-network test PANs (4111111111111111, 5555555555554444, 378282246310005), example.com addresses, and in Phase 3 the two SSA-voided SSNs, phone numbers from ranges reserved for fiction, textbook or `TEST`-bank IBANs, AWS's documented example key, and random strings for secrets. No keys, shares or API keys are committed. `.bulla/`, share files, caller key files and the sealed keyring are git-ignored.
+All sample data is public test data: card-network test PANs (4111111111111111, 5555555555554444, 378282246310005), example.com addresses, and in Phase 3 the two SSA-voided SSNs, phone numbers from ranges reserved for fiction, textbook or `TEST`-bank IBANs, AWS's documented example key, and random strings for secrets. No keys, shares or API keys are committed. `.huddlekey/`, share files, caller key files and the sealed keyring are git-ignored.

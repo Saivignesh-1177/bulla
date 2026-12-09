@@ -1,4 +1,4 @@
-"""Unsealed keyring: the keys BULLA needs while it is running, held in memory only.
+"""Unsealed keyring: the keys Huddlekey needs while it is running, held in memory only.
 
 Phase 1 kept these in a plain JSON file. Phase 2 keeps them in `keyring.sealed`:
 

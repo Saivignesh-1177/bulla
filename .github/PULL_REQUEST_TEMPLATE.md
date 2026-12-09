@@ -7,7 +7,7 @@
 <!-- Commands and output. For changes to measured numbers, paste the run. -->
 
 - [ ] `python -m unittest discover -s tests -t .` passes
-- [ ] `python -m bulla demo` ends with "every attack ... was stopped or detected"
+- [ ] `python -m huddlekey demo` ends with "every attack ... was stopped or detected"
 - [ ] New or changed behaviour has a test
 
 ## Security impact

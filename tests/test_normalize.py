@@ -3,11 +3,11 @@
 import json
 import unittest
 
-from bulla.detect import ConfigError, Detector
-from bulla.firewall import Firewall, MockLLM
-from bulla.normalize import normalize
+from huddlekey.detect import ConfigError, Detector
+from huddlekey.firewall import Firewall, MockLLM
+from huddlekey.normalize import normalize
 
-from .helpers import TempBulla
+from .helpers import TempHuddlekey
 
 FW = "\uff14\uff11\uff11\uff11"          # fullwidth 4111
 AR = "\u0664\u0661\u0661\u0661"          # Arabic-Indic 4111
@@ -97,7 +97,7 @@ class Normalize(unittest.TestCase):
 
 class FirewallObfuscated(unittest.TestCase):
     def setUp(self):
-        self.t = TempBulla()
+        self.t = TempHuddlekey()
         self.mock = MockLLM()
         self.fw = Firewall(self.t.b, config={"version": 1}, upstream=self.mock)
 

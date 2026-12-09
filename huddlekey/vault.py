@@ -1,4 +1,4 @@
-"""Sealed vault: each value is an AES-256-GCM envelope (the bulla).
+"""Sealed vault: each value is an AES-256-GCM envelope (the huddlekey).
 
 Per record:
   DEK        = 32 random bytes, used once for this record

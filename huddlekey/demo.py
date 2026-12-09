@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from . import merkle
-from .core import Bulla
+from .core import Huddlekey
 from .khipu import Khipu, _canon, _chain, GENESIS
 from .vault import VaultIntegrityError
 from . import demo_phase2
@@ -64,11 +64,11 @@ def forge_rehash(path: Path) -> None:
 def run(home: Path | None = None) -> int:
     tmp = None
     if home is None:
-        tmp = tempfile.TemporaryDirectory(prefix="bulla-demo-")
+        tmp = tempfile.TemporaryDirectory(prefix="huddlekey-demo-")
         home = Path(tmp.name)
     label = "a temporary directory" if tmp else str(home)
     try:
-        b, _ = Bulla.init(home / "phase1")
+        b, _ = Huddlekey.init(home / "phase1")
         try:
             rc_a = _run(b, home / "phase1", label)
         finally:
@@ -89,8 +89,8 @@ def run(home: Path | None = None) -> int:
                 pass  # Windows can hold the SQLite WAL briefly; temp dir is harmless
 
 
-def _run(b: Bulla, home: Path, label: str) -> int:
-    _say(f"BULLA demo  (home: {label})")
+def _run(b: Huddlekey, home: Path, label: str) -> int:
+    _say(f"Huddlekey demo  (home: {label})")
     _say("\nPart A: Phase 1 tamper demo (custody 3-of-5 initialized and unsealed first)")
     _say("\n[1] Seal: tokenize sample data (public test PANs, example.com address)")
     issued = []

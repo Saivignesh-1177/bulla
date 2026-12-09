@@ -42,6 +42,8 @@ import urllib.request
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from .compat import getenv
+
 ENVELOPE = "bulla-kms-envelope/1"
 PROVIDERS = ("aws-kms", "azure-kv", "vault-transit", "pkcs11")
 
@@ -130,7 +132,7 @@ class LocalProvider(KeyProvider):
 class AwsKmsProvider(KeyProvider):
     """kms:Encrypt and kms:Decrypt on a symmetric key. The encryption context
     carries a hash of the slot AAD, so CloudTrail shows which slot was opened and
-    a key policy can require it (kms:EncryptionContext:bulla)."""
+    a key policy can require it (kms:EncryptionContext:huddlekey)."""
 
     name = "aws-kms"
 
@@ -320,7 +322,7 @@ class Pkcs11Provider(KeyProvider):
 
     name = "pkcs11"
 
-    def __init__(self, lib_path: str, token_label: str, key_label: str, pin_env: str = "BULLA_PKCS11_PIN",
+    def __init__(self, lib_path: str, token_label: str, key_label: str, pin_env: str = "HUDDLEKEY_PKCS11_PIN",
                  module=None):
         self.lib_path = lib_path
         self.token_label = token_label
@@ -338,7 +340,7 @@ class Pkcs11Provider(KeyProvider):
 
     def _run(self, fn):
         p11 = self._p11()
-        pin = os.environ.get(self.pin_env)
+        pin = getenv(self.pin_env)
         if not pin:
             raise KeyProviderError(f"pkcs11: no user PIN (set {self.pin_env})")
         try:

@@ -1,6 +1,6 @@
-# BULLA design notes
+# Huddlekey design notes
 
-This is the long version of how BULLA is built and why, phase by phase, moved out of the README so the README can stay short. Nothing here was cut; the measured numbers are in [RESULTS.md](RESULTS.md), the limits in [LIMITS.md](LIMITS.md), and the code tour in [WALKTHROUGH.md](WALKTHROUGH.md).
+This is the long version of how Huddlekey is built and why, phase by phase, moved out of the README so the README can stay short. Nothing here was cut; the measured numbers are in [RESULTS.md](RESULTS.md), the limits in [LIMITS.md](LIMITS.md), and the code tour in [WALKTHROUGH.md](WALKTHROUGH.md).
 
 ## Why I built it this way
 
@@ -29,7 +29,7 @@ Phase 4 is about running it somewhere real without giving any of that up:
 
 ## The names
 
-**Bulla** (plural bullae): hollow clay envelopes used in Mesopotamia around 3500 to 3200 BCE. Small clay tokens recording a transaction were sealed inside, and the outside was often impressed with the tokens and a seal. To check the contents you had to break the envelope. That is literally where the word "token" in this sense comes from, and it maps cleanly onto an AEAD envelope: the GCM tag is the unbroken clay, and the keyed commitment written to the ledger is the impression on the outside. Two honest caveats: the idea that these impressions led to writing is a leading hypothesis (Schmandt-Besserat), not settled fact, and the anti-tampering purpose is an inference from how they were made.
+**Huddlekey** (plural huddlekeye): hollow clay envelopes used in Mesopotamia around 3500 to 3200 BCE. Small clay tokens recording a transaction were sealed inside, and the outside was often impressed with the tokens and a seal. To check the contents you had to break the envelope. That is literally where the word "token" in this sense comes from, and it maps cleanly onto an AEAD envelope: the GCM tag is the unbroken clay, and the keyed commitment written to the ledger is the impression on the outside. Two honest caveats: the idea that these impressions led to writing is a leading hypothesis (Schmandt-Besserat), not settled fact, and the anti-tampering purpose is an inference from how they were made.
 
 **Khipu**: knotted cords the Inca state used for accounting. Researchers (Urton, among others) have described redundant accounts and summed totals on higher-level cords that supervisors could cross-check. The ledger here does the software version of that: each entry is a leaf, the Merkle tree rolls leaves up into parent hashes, and a separate hash chain gives a second, independent account of the same history.
 
@@ -39,13 +39,13 @@ Phase 4 is about running it somewhere real without giving any of that up:
 
 ## What is in Phase 1 (unchanged, summarized)
 
-### Token core (`bulla/core.py`)
+### Token core (`huddlekey/core.py`)
 
 - **Random vault tokens by default.** `tok_` plus 160 random bits, base32. No mathematical relationship to the value.
 - **FF1 only when the format is required** (`--mode ff1`), from NIST SP 800-38G, tested against all nine NIST samples. Domains below 10^6 are refused. No FF3 or FF3-1.
 - FF1 tradeoffs I accepted: the key version travels out of band, equal values give equal tokens within a tenant, and a key leak reverses every FF1 token. Detokenize refuses FF1 strings the ledger never saw issued, so it is not a free decryption oracle.
 
-### Sealed vault (`bulla/vault.py`)
+### Sealed vault (`huddlekey/vault.py`)
 
 ```
 DEK        = 32 fresh random bytes per record
@@ -55,7 +55,7 @@ wrapped    = AES-256-GCM(KEK[v], wnonce, DEK,   AAD = token | tenant | v)
 
 Flipped bits, swapped ciphertexts, an edited tenant column and an edited key-version column all fail authentication, and each is a test. The key version is in the wrap AAD only, so rotation re-wraps 32-byte DEKs and never touches a stored value.
 
-### KHIPU ledger (`bulla/khipu.py`, `bulla/merkle.py`)
+### KHIPU ledger (`huddlekey/khipu.py`, `huddlekey/merkle.py`)
 
 Append-only JSON lines. Each entry carries a keyed HMAC commitment to the value, never the value. A hash chain and an RFC 6962 Merkle tree cover the same entries, with inclusion and consistency proofs. `verify` recomputes everything, checks the signed tree head, catches truncation, and fails any "successful" detokenize whose commitment differs from the tokenize it answers. Every call returns a receipt `(seq, leaf, size, root)`.
 
@@ -63,7 +63,9 @@ One Phase 1 detail changed: the tree head used to be HMAC'd with a key from the 
 
 ## What is new in Phase 2
 
-### HUFU: threshold key custody (`bulla/hufu.py`, `bulla/shamir.py`, `bulla/keyring.py`)
+### HUFU: threshold key custody (`huddlekey/hufu.py`, `huddlekey/shamir.py`, `huddlekey/keyring.py`)
+
+The byte labels below (`bulla/kdk/v1`, `bulla-keyring/2` and the rest) keep the project's old name on purpose: they are part of the sealed format, so existing vaults, shares and ledgers still open after the rename.
 
 ```
 custody set   RK  = 32 random bytes, Shamir 3-of-5 over GF(2^8), one share file per custodian
@@ -80,7 +82,7 @@ custody.json (public manifest): per share SHA-256("bulla/share/v1" | set | set_i
                                 a key check value per set, the ledger public key and its fingerprint
 ```
 
-`bulla init` creates both share sets and writes the genesis ledger entry (set ids, thresholds, manifest hash, ledger key fingerprint). From then on the KEKs and the ledger signing key are never on disk in the clear. A test scans every file in the state directory for the KEK, commitment key and signing key in raw, base64 and hex form.
+`huddlekey init` creates both share sets and writes the genesis ledger entry (set ids, thresholds, manifest hash, ledger key fingerprint). From then on the KEKs and the ledger signing key are never on disk in the clear. A test scans every file in the state directory for the KEK, commitment key and signing key in raw, base64 and hex form.
 
 Unseal reads t share files, checks each against its commitment, interpolates RK in a bytearray, checks the key check value, unwraps the KDK, decrypts the keyring, and zeroes RK. Seal logs the event and zeroes every key the keyring object holds.
 
@@ -90,13 +92,13 @@ Decisions and tradeoffs:
 - **A KDK in the middle so two unseal paths can share one keyring.** The custody set and the recovery set each wrap the same KDK. Either path can open and re-save the keyring without knowing the other root key.
 - **Shamir over GF(2^8), written by hand.** It is about 100 lines, byte-wise, using the AES field polynomial, the same construction HashiCorp Vault uses. I did not find a pure-Python package that is small, maintained and easy to audit, and I would rather own 100 lines with exhaustive tests than import something I cannot read in one sitting. The tests check FIPS-197 field products, inverses for all 255 nonzero elements, reconstruction from every t-subset for five (t, n) pairs, and perfect secrecy exhaustively: for t=2 one share takes all 256 values for every secret byte, and for t=3 the pair of shares is a bijection of the 65,536 coefficient pairs.
 - **Share integrity: hash commitments in a public manifest, not Feldman VSS.** A commitment over (set, set id, x, y) catches a flipped bit, a relabelled share, a made-up share, a share from an old or foreign set, and a recovery share offered on the custody path, and it names the custodian. If someone also edits the manifest, the key check value and then the keyring's GCM tag still fail, just without naming the share. Feldman or Pedersen VSS would let each custodian verify their share without trusting the dealer. Here the dealer is the init process on one machine, so VSS would add a lot of math for little gain in this phase.
-- **Ed25519 for tree heads.** With an HMAC, anyone who could verify could also forge. Now the verifier needs only the public key (`bulla verify` takes no shares), and the private key is sealed behind the quorum. The genesis entry records the key fingerprint, and `verify --pin FP` checks against a fingerprint the auditor wrote down somewhere the host cannot edit. The demo shows why the pin matters: an attacker who rewrites everything from genesis with their own key gets a ledger that agrees with itself.
+- **Ed25519 for tree heads.** With an HMAC, anyone who could verify could also forge. Now the verifier needs only the public key (`huddlekey verify` takes no shares), and the private key is sealed behind the quorum. The genesis entry records the key fingerprint, and `verify --pin FP` checks against a fingerprint the auditor wrote down somewhere the host cannot edit. The demo shows why the pin matters: an attacker who rewrites everything from genesis with their own key gets a ledger that agrees with itself.
 - **Break-glass is a separate share set with a higher quorum** (init refuses `rt <= t`). It needs a written reason, the `breakglass` entry is signed into KHIPU before the keys are handed back, and the session expires on its own (15 minutes by default, checked on every key use).
 - **Failed unseal attempts are logged, one step late.** Without the signing key nothing can be signed, so a failed attempt goes into a small queue file and the next successful unseal signs every queued attempt into KHIPU. The demo's insider makes 5 failed attempts and they all appear in the ledger at the next break-glass.
 - **Keyring rollback is caught.** Every keyring save bumps a generation number that is authenticated in the body and recorded in the ledger. Restoring an older `keyring.sealed` (for example one from before a caller was removed) fails on unseal with `KeyringRollback`.
-- **Memory only, best effort.** One-shot CLI commands unseal, run and seal inside one process. `bulla unseal` keeps keys in memory for a session that reads commands from stdin until `seal`. Secrets live in bytearrays that `wipe()` zeroes, but `cryptography` and the interpreter make copies Python cannot reach.
+- **Memory only, best effort.** One-shot CLI commands unseal, run and seal inside one process. `huddlekey unseal` keeps keys in memory for a session that reads commands from stdin until `seal`. Secrets live in bytearrays that `wipe()` zeroes, but `cryptography` and the interpreter make copies Python cannot reach.
 
-### KAUTILYA: detokenization policy engine (`bulla/kautilya.py`, `examples/policy.json`)
+### KAUTILYA: detokenization policy engine (`huddlekey/kautilya.py`, `examples/policy.json`)
 
 A caller sends a JSON request signed with its HMAC-SHA256 API key:
 
@@ -152,7 +154,7 @@ caller (signed)  --->  gateway  --->  detect + tokenize  --->  upstream model (m
                                      every decision and every detokenize in KHIPU
 ```
 
-### Detector (`bulla/detect.py`)
+### Detector (`huddlekey/detect.py`)
 
 Regex plus validators. No ML.
 
@@ -189,13 +191,13 @@ Decisions and tradeoffs:
 - **Secrets are redacted, not tokenized.** A key pasted into a prompt needs to be rotated, not stored in a vault for later. The label is a keyed hash, so the same secret gets the same label without the label revealing anything.
 - **FF1 surfaces are bare digits.** That is the point of format preservation, and it means the outbound scan has to recognize them some other way: a digit run counts as a token only if the ledger shows it was issued to that tenant.
 
-### Gateway (`bulla/gateway.py`, `bulla/firewall.py`)
+### Gateway (`huddlekey/gateway.py`, `huddlekey/firewall.py`)
 
-`python -m bulla --share ... gateway --port 8088` serves:
+`python -m huddlekey --share ... gateway --port 8088` serves:
 
 | Endpoint | What it does |
 |---|---|
-| `POST /v1/chat/completions` | OpenAI-compatible. Tokenizes every text field going in (messages, content parts, tool results, tool-call arguments), calls the upstream, scans the answer, and reveals tokens in it only if the caller asked (`X-Bulla-Detokenize: 1`) and KAUTILYA allows. Adds a `bulla` block with entity counts and decision ids. |
+| `POST /v1/chat/completions` | OpenAI-compatible. Tokenizes every text field going in (messages, content parts, tool results, tool-call arguments), calls the upstream, scans the answer, and reveals tokens in it only if the caller asked (`X-Huddlekey-Detokenize: 1`) and KAUTILYA allows. Adds a `huddlekey` block with entity counts and decision ids. |
 | `POST /v1/redact` | Tokenize text for any pipeline that is not a chat call. |
 | `POST /v1/tool-call` | The MCP-style guard (below). |
 
@@ -219,9 +221,9 @@ KAUTILYA requests can now carry a signed `tool` field, and rules can list `tools
 
 The guard finds tokens in the arguments, asks the gate once for all of them (all or nothing: a tool gets every value it needs or none), runs the tool if it is registered locally, and tokenizes the tool's result before it goes back to the agent and so to the model. If the tool is hosted elsewhere, the guard returns the resolved arguments instead.
 
-### RAG (`bulla/rag.py`)
+### RAG (`huddlekey/rag.py`)
 
-`bulla ingest` tokenizes a document before it is chunked, so the index file never holds a raw value (the tests and the demo grep it). Retrieval is TF-IDF in pure Python. The question is tokenized the same way before the search, and token reuse means "which customer has login email X?" matches the chunk that holds X's token.
+`huddlekey ingest` tokenizes a document before it is chunked, so the index file never holds a raw value (the tests and the demo grep it). Retrieval is TF-IDF in pure Python. The question is tokenized the same way before the search, and token reuse means "which customer has login email X?" matches the chunk that holds X's token.
 
 ### Prompt injection
 
@@ -242,7 +244,7 @@ All 8 are blocked. Case 2 is the honest one to read closely: injection cannot wi
 
 Phase 3 worked, but only on a laptop with five people standing next to it. Phase 4 is what I needed before I could put it in a cluster: key custody that a pod restart can live with, durable logging that does not serialize every request, a detector that does not fall over on "four one one one", and the probes, metrics, image and manifest a platform team asks for first.
 
-### Key providers (`bulla/kms.py`)
+### Key providers (`huddlekey/kms.py`)
 
 The keyring body was already encrypted under a keyring data key (KDK), and the KDK was wrapped under the Shamir-split root keys. A `KeyProvider` is anything else that can wrap and unwrap that KDK. I did not give the provider the KDK itself. Every provider uses the same envelope:
 
@@ -264,14 +266,14 @@ So the KMS sees one random key per wrap, never the KDK, the keyring or any value
 
 Two modes, chosen at `init --kms ... --kms-mode`:
 
-- **auto**: a third wrap slot that the provider alone can open. `bulla --kms vault-transit --kms-key bulla-kdk status` and every command after it unseal with no shares. This is what a pod restart needs. It also means that whoever controls Decrypt on that KMS key can unseal, which is the same trade Vault and OpenBao auto-unseal make. `kms-enroll` adds an auto wrap to an existing keyring (shares required, round trip checked, logged as a `key-provider` entry).
+- **auto**: a third wrap slot that the provider alone can open. `huddlekey --kms vault-transit --kms-key huddlekey-kdk status` and every command after it unseal with no shares. This is what a pod restart needs. It also means that whoever controls Decrypt on that KMS key can unseal, which is the same trade Vault and OpenBao auto-unseal make. `kms-enroll` adds an auto wrap to an existing keyring (shares required, round trip checked, logged as a `key-provider` entry).
 - **dual**: the custody wrap itself goes inside the provider envelope, so a normal unseal needs three custodian shares **and** the KMS. Only at init, because the KDK does not change on enrollment: if a plain custody wrap had ever existed, an old copy of `keyring.sealed` plus three shares would still open it.
 
 In both modes the recovery (break-glass) wrap never depends on a provider, so a lost cloud account or a dead HSM is a 4-of-5 recovery event, not data loss. Demo step 31 shows exactly that. A failed auto-unseal is queued like a failed share attempt and signed into KHIPU at the next successful unseal.
 
-Provider endpoints and credentials come only from flags or the environment (`BULLA_KMS`, `BULLA_KMS_KEY`, `VAULT_ADDR` or `BAO_ADDR`, `VAULT_TOKEN`, `BULLA_PKCS11_*`, the SDKs' own credential chains), never from `keyring.sealed`. That file sits on a disk an attacker might edit, and if it chose the Vault address, an attacker could point it at their own server and collect the token. The stored reference is only compared against what the operator passed. Transit refuses plain `http` except to loopback.
+Provider endpoints and credentials come only from flags or the environment (`HUDDLEKEY_KMS`, `HUDDLEKEY_KMS_KEY`, `VAULT_ADDR` or `BAO_ADDR`, `VAULT_TOKEN`, `HUDDLEKEY_PKCS11_*`, the SDKs' own credential chains), never from `keyring.sealed`. That file sits on a disk an attacker might edit, and if it chose the Vault address, an attacker could point it at their own server and collect the token. The stored reference is only compared against what the operator passed. Transit refuses plain `http` except to loopback.
 
-The cloud SDKs are imported lazily and listed in `requirements-kms.txt`. A test checks that importing every BULLA module pulls in none of them, so the core install is still stdlib plus `cryptography`.
+The cloud SDKs are imported lazily and listed in `requirements-kms.txt`. A test checks that importing every Huddlekey module pulls in none of them, so the core install is still stdlib plus `cryptography`.
 
 **What was tested against what.** I want this to be unambiguous:
 
@@ -280,22 +282,22 @@ The cloud SDKs are imported lazily and listed in `requirements-kms.txt`. A test 
 | local | yes (it is local) | the real code path |
 | AWS KMS | **no** | a fake client with the real request and response shapes (`tests/fakes.py`); with boto3 installed, also botocore's `Stubber`, which validates every parameter against the real KMS service model |
 | Azure Key Vault | **no** | a fake `CryptographyClient`; with the SDK installed, the method names and `KeyWrapAlgorithm` values are checked against the installed package |
-| OpenBao / Vault Transit | **no** | a real HTTP server on loopback (`bulla/devtransit.py`) that implements the two Transit calls, token check and `{"errors": [...]}` bodies; the demo uses it too |
-| PKCS#11 | **no** | a fake session with python-pkcs11's object model; the SoftHSM2 test is written and skipped (`BULLA_TEST_PKCS11_LIB` unset) because SoftHSM2 was not installable offline on this Windows machine |
+| OpenBao / Vault Transit | **no** | a real HTTP server on loopback (`huddlekey/devtransit.py`) that implements the two Transit calls, token check and `{"errors": [...]}` bodies; the demo uses it too |
+| PKCS#11 | **no** | a fake session with python-pkcs11's object model; the SoftHSM2 test is written and skipped (`HUDDLEKEY_TEST_PKCS11_LIB` unset) because SoftHSM2 was not installable offline on this Windows machine |
 
 That catches shape mistakes. It does not catch IAM or key policy errors, network behaviour, throttling, or anything a real HSM does differently from its spec.
 
 ### FIPS mode (a note, not a claim)
 
-**BULLA is not FIPS 140-validated, and running it on a FIPS provider does not make it validated.** What you can do is make the cryptography it calls come from a validated module:
+**Huddlekey is not FIPS 140-validated, and running it on a FIPS provider does not make it validated.** What you can do is make the cryptography it calls come from a validated module:
 
 1. Build or install `cryptography` against an OpenSSL 3 that has the FIPS provider installed (`openssl fipsinstall`), rather than the wheel's bundled OpenSSL.
 2. Point `OPENSSL_CONF` at a config that activates the `fips` provider and sets `default_properties = fips=yes`.
-3. Run `python -m bulla fips-status`. It prints the OpenSSL version `cryptography` loaded and whether a FIPS provider is active, plus the note above. On this machine it says `fips_enabled: false` (the wheel's OpenSSL).
+3. Run `python -m huddlekey fips-status`. It prints the OpenSSL version `cryptography` loaded and whether a FIPS provider is active, plus the note above. On this machine it says `fips_enabled: false` (the wheel's OpenSSL).
 
 Where I expect trouble, untested: Ed25519 for tree heads depends on the FIPS module version (it entered FIPS 186-5, but not every validated module has it), AES-GCM with an IV I generate rather than one the module generates is something some FIPS policies restrict, FF1 is implemented here on top of AES-ECB and is my code, not the module's, and Shamir and the HMAC commitments are plain Python. In auto or dual mode the KMS or HSM can be a validated module for the wrap, which is often the part an assessor asks about first.
 
-### Group commit (`bulla/khipu.py`, `bulla/vault.py`)
+### Group commit (`huddlekey/khipu.py`, `huddlekey/vault.py`)
 
 Phase 1 to 3 paid one ledger fsync and one SQLite commit per operation, under one lock. Now:
 
@@ -306,7 +308,7 @@ Phase 1 to 3 paid one ledger fsync and one SQLite commit per operation, under on
 - Redaction mints each new value's token with `defer=True` and commits once per prompt, before the redacted text is returned to the caller or sent upstream.
 - Readers use thread-local SQLite connections with a statement cache, and the gateway no longer holds one global lock (only the nonce cache and token minting are locked, the latter so two concurrent requests with the same new value still get one token).
 
-### Obfuscated values (`bulla/normalize.py`)
+### Obfuscated values (`huddlekey/normalize.py`)
 
 The detector now runs a second scan over a normalized copy of the text, and keeps only matches that do not overlap the first scan. Normalization never decides anything. It rewrites shapes into forms the existing detectors already handle, and the existing validators still decide (Luhn and network prefix, SSN area, group and serial rules, mod-97, a known TLD):
 
@@ -318,7 +320,7 @@ The detector now runs a second scan over a normalized copy of the text, and keep
 
 Every output character maps back to its original span, so the token replaces exactly the obfuscated text. A spelled-out card gets the same token as the digits. The pass can be switched off (`"normalize": false` in the firewall config), which is how the eval measures before and after.
 
-`python -m bulla eval-ai` (400 documents, seed 1177, same corpus as Phase 3), normalization off then on:
+`python -m huddlekey eval-ai` (400 documents, seed 1177, same corpus as Phase 3), normalization off then on:
 
 ```
   Phase 3 corpus (400 docs): obfuscated caught 2/156 -> 101/156; hard negatives flagged 5/624 -> 5/624
@@ -344,12 +346,12 @@ How I read these:
 
 No ML model. I did not add an NER hook in this phase; the `Match` interface is where one would go.
 
-### Ops (`bulla serve`, `bulla/metrics.py`, `Dockerfile`, `deploy/kubernetes/bulla.yaml`)
+### Ops (`huddlekey serve`, `huddlekey/metrics.py`, `Dockerfile`, `deploy/kubernetes/huddlekey.yaml`)
 
-- `bulla serve` is the gateway with `SIGTERM` handling: on shutdown it stops accepting, commits, and seals.
-- `GET /healthz` is liveness (the process answers). `GET /readyz` is readiness: unsealed, policy pinned, ledger writable, vault reachable; 503 with the failing checks otherwise. A sealed BULLA is alive but not ready, so Kubernetes stops sending traffic without restarting a pod that is waiting for custodians.
-- `GET /metrics` is Prometheus text format: `bulla_tokenize_total{mode,outcome}`, `bulla_detokenize_total{outcome}`, `bulla_policy_decisions_total{effect,rule}` (so denies by rule are a query away), `bulla_http_requests_total{path,code}`, latency histograms per HTTP path and per operation, ledger batch sizes and commit time, `bulla_sealed`, `bulla_ledger_entries`. Labels never carry a value, a token or a caller key; a test checks that.
-- `Dockerfile`: `python:3.12-slim-bookworm` pinned by digest, a non-root user (uid 10001), no shell tools added, state under `/var/lib/bulla`, `HEALTHCHECK` on `/healthz`, KMS extras behind a build argument. `.dockerignore` keeps shares, keys and state out of the build context.
-- `deploy/kubernetes/bulla.yaml`: a namespace labelled for Pod Security `restricted` (enforce, audit, warn), a service account with no token mounted, a PVC, a Deployment with `runAsNonRoot`, `readOnlyRootFilesystem`, all capabilities dropped, `seccompProfile: RuntimeDefault`, startup, liveness and readiness probes, `VAULT_TOKEN` from a Secret, and a NetworkPolicy that admits only pods labelled `bulla.io/client=true` and the monitoring namespace on 8088, and allows egress only to DNS and OpenBao on 8200.
+- `huddlekey serve` is the gateway with `SIGTERM` handling: on shutdown it stops accepting, commits, and seals.
+- `GET /healthz` is liveness (the process answers). `GET /readyz` is readiness: unsealed, policy pinned, ledger writable, vault reachable; 503 with the failing checks otherwise. A sealed Huddlekey is alive but not ready, so Kubernetes stops sending traffic without restarting a pod that is waiting for custodians.
+- `GET /metrics` is Prometheus text format: `huddlekey_tokenize_total{mode,outcome}`, `huddlekey_detokenize_total{outcome}`, `huddlekey_policy_decisions_total{effect,rule}` (so denies by rule are a query away), `huddlekey_http_requests_total{path,code}`, latency histograms per HTTP path and per operation, ledger batch sizes and commit time, `huddlekey_sealed`, `huddlekey_ledger_entries`. Labels never carry a value, a token or a caller key; a test checks that.
+- `Dockerfile`: `python:3.12-slim-bookworm` pinned by digest, a non-root user (uid 10001), no shell tools added, state under `/var/lib/huddlekey`, `HEALTHCHECK` on `/healthz`, KMS extras behind a build argument. `.dockerignore` keeps shares, keys and state out of the build context.
+- `deploy/kubernetes/huddlekey.yaml`: a namespace labelled for Pod Security `restricted` (enforce, audit, warn), a service account with no token mounted, a PVC, a Deployment with `runAsNonRoot`, `readOnlyRootFilesystem`, all capabilities dropped, `seccompProfile: RuntimeDefault`, startup, liveness and readiness probes, `VAULT_TOKEN` from a Secret, and a NetworkPolicy that admits only pods labelled `huddlekey.io/client=true` and the monitoring namespace on 8088, and allows egress only to DNS and OpenBao on 8200.
 
 I did not build the image (the Docker daemon was not running here) and did not apply the manifest to a cluster. The tests check both files as text, and parse the YAML when PyYAML is installed.
