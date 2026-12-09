@@ -2,7 +2,7 @@
   <img src="docs/header.png" width="100%" alt="huddlekey: Offline tokenization vault: per-record AES-256-GCM, split key custody, a signed Merkle ledger of every access. 172 tests (3 skipped); 100 / 100 bit flips detected; 0 / 1,097 standard-form values leaked">
 </p>
 
-Formerly BULLA.
+Formerly BULLA. **Security status: not audited. Not for production custody of real assets.** Huddlekey has had no independent security audit and holds no PCI DSS or HIPAA attestation. Do not use it to hold real cardholder data, health records or other production secrets.
 
 **An offline tokenization vault: each value sealed under its own AES-256-GCM key, keys split 3-of-5 across custodians, every access in a signed Merkle ledger, and raw values kept away from LLMs, RAG indexes and agent tools.** Last run: 172 tests pass (3 skipped), 100/100 single-bit flips and 100/100 ledger mutations detected, 0 of 1,097 standard-form values leaked.
 
