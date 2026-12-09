@@ -58,7 +58,8 @@ class Envelope(unittest.TestCase):
                 with self.assertRaises(KeyProviderError):
                     prov.unwrap(blob, kdk_aad("kms", "ffffffffffffffff"))
                 # a flipped bit in the local ciphertext fails, with the same message
-                bad = dict(blob, ct=base64.b64encode(b"\x00" + base64.b64decode(blob["ct"])[1:]).decode())
+                raw = base64.b64decode(blob["ct"])
+                bad = dict(blob, ct=base64.b64encode(bytes([raw[0] ^ 1]) + raw[1:]).decode())
                 with self.assertRaisesRegex(KeyProviderError, "does not open"):
                     prov.unwrap(bad, AAD)
                 # a wrap made by another provider is refused before any call
