@@ -1,5 +1,10 @@
 # Security policy
 
+**Not audited. Not for production custody of real assets.** Huddlekey has had no independent security
+audit and holds no PCI DSS or HIPAA attestation. Its Shamir secret sharing is written for this project, not
+taken from a reviewed library. Use it to learn and to test, not to hold real cardholder data, health records
+or other production secrets.
+
 ## Reporting a vulnerability
 
 Please report security problems privately through GitHub Security Advisories:

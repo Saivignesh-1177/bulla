@@ -4,6 +4,8 @@
 
 Formerly BULLA.
 
+> **Security status: not audited. Not for production custody of real assets.** Huddlekey has had no independent security audit and holds no PCI DSS or HIPAA attestation. Do not use it to hold real cardholder data, health records or other production secrets.
+
 **An offline tokenization vault: each value sealed under its own AES-256-GCM key, keys split 3-of-5 across custodians, every access in a signed Merkle ledger, and raw values kept away from LLMs, RAG indexes and agent tools.** Last run: 172 tests pass (3 skipped), 100/100 single-bit flips and 100/100 ledger mutations detected, 0 of 1,097 standard-form values leaked.
 
 [![CI](https://github.com/Saivignesh-1177/huddlekey/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/huddlekey/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/Saivignesh-1177/huddlekey)](https://github.com/Saivignesh-1177/huddlekey/releases) [![license](https://img.shields.io/github/license/Saivignesh-1177/huddlekey)](LICENSE)
